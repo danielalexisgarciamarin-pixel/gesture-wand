@@ -5,74 +5,2243 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05070d">
 <title>Gesture Wand V5.2</title>
+
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070d;color:#eef4ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}button,input,select{font:inherit}button{border:1px solid #31506f;background:#09121f;color:#eef4ff;border-radius:12px;padding:11px 14px}button.primary{border-color:#55d9ff;background:#06384a}button.danger{border-color:#7c3442}button:disabled{opacity:.4}#stage{position:fixed;inset:0;background:#000;overflow:hidden}#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#000}#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#hud{position:absolute;left:14px;top:14px;right:75px;display:flex;gap:8px;flex-wrap:wrap;z-index:5;pointer-events:none}.badge{padding:7px 10px;border:1px solid #31566d;border-radius:999px;background:#020a13cc;font-size:12px}#menuBtn{position:absolute;right:16px;top:16px;width:48px;height:48px;border-radius:50%;font-size:22px;z-index:20;display:none}#dashboard{position:absolute;z-index:10;top:76px;right:14px;width:min(420px,calc(100vw - 28px));max-height:calc(100vh - 94px);overflow:auto;padding:16px;border:1px solid #3d9fbc66;border-radius:20px;background:#040b15dd;backdrop-filter:blur(18px)}#dashboard.hidden{display:none}h1{font-size:20px;margin:0 0 4px}h2{font-size:13px;margin:18px 0 8px;color:#80dcff;text-transform:uppercase;letter-spacing:.1em}p{margin:6px 0;color:#b8c8d8;font-size:13px;line-height:1.45}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.card{padding:11px;border:1px solid #789ab522;border-radius:14px;background:#0a162566}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}select,input[type=text]{width:100%;padding:10px;border-radius:10px;border:1px solid #29435d;background:#07111e;color:#fff}.small{font-size:11px;color:#8197aa}.ok{color:#67f0a4}.bad{color:#ff7187}#calBar{position:absolute;z-index:15;left:50%;bottom:18px;transform:translateX(-50%);display:none;min-width:min(560px,calc(100vw - 28px));padding:12px;border:1px solid #55dcff66;border-radius:18px;background:#030b14dd;backdrop-filter:blur(16px);text-align:center}#calBar.show{display:block}#calTarget{position:absolute;z-index:14;width:58px;height:58px;margin:-29px 0 0 -29px;border:3px solid #65e7ff;border-radius:50%;box-shadow:0 0 22px #2bd9ff;display:none;pointer-events:none}#calTarget:after,#calTarget:before{content:"";position:absolute;left:50%;top:50%;background:#65e7ff;transform:translate(-50%,-50%)}#calTarget:after{width:74px;height:2px}#calTarget:before{width:2px;height:74px}#toast{position:absolute;z-index:30;left:50%;top:72px;transform:translateX(-50%);padding:10px 14px;border-radius:999px;background:#030c15ee;border:1px solid #5fd7ff59;opacity:0;transition:.2s;pointer-events:none;font-size:13px}#toast.show{opacity:1}#guide{position:absolute;z-index:25;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:#0000007a;backdrop-filter:blur(5px)}#guide.show{display:flex}.guideBox{width:min(520px,100%);border:1px solid #5bdeff6b;border-radius:24px;padding:22px;background:#040c16f5;box-shadow:0 0 60px #00d2ff29}.guideIcon{font-size:42px}.guideBox h3{font-size:23px;margin:8px 0}.guideBox p{font-size:15px}.progress{height:5px;background:#132536;border-radius:99px;overflow:hidden;margin:16px 0}.progress i{display:block;height:100%;background:#57dcff;width:0}#diag{font-size:12px;line-height:1.6}
+*{box-sizing:border-box}
+
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#05070d;
+  color:#eef4ff;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif
+}
+
+button,input,select{font:inherit}
+
+button{
+  border:1px solid #31506f;
+  background:#09121f;
+  color:#eef4ff;
+  border-radius:12px;
+  padding:11px 14px;
+  cursor:pointer
+}
+
+button:hover{background:#102238}
+button.primary{
+  border-color:#55d9ff;
+  background:#06384a
+}
+button.danger{border-color:#7c3442}
+button:disabled{opacity:.4;cursor:not-allowed}
+
+#stage{
+  position:fixed;
+  inset:0;
+  background:#000;
+  overflow:hidden
+}
+
+#video{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transform:scaleX(-1);
+  background:#000
+}
+
+#overlay{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none
+}
+
+#hud{
+  position:absolute;
+  left:14px;
+  top:14px;
+  right:75px;
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  z-index:5;
+  pointer-events:none
+}
+
+.badge{
+  padding:7px 10px;
+  border:1px solid #31566d;
+  border-radius:999px;
+  background:#020a13cc;
+  font-size:12px
+}
+
+#menuBtn{
+  position:absolute;
+  right:16px;
+  top:16px;
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  font-size:22px;
+  z-index:20;
+  display:none
+}
+
+#dashboard{
+  position:absolute;
+  z-index:10;
+  top:76px;
+  right:14px;
+  width:min(420px,calc(100vw - 28px));
+  max-height:calc(100vh - 94px);
+  overflow:auto;
+  padding:16px;
+  border:1px solid #3d9fbc66;
+  border-radius:20px;
+  background:#040b15dd;
+  backdrop-filter:blur(18px);
+  box-shadow:0 0 45px #00d2ff1a
+}
+
+#dashboard.hidden{display:none}
+
+h1{
+  font-size:20px;
+  margin:0 0 4px
+}
+
+h2{
+  font-size:13px;
+  margin:18px 0 8px;
+  color:#80dcff;
+  text-transform:uppercase;
+  letter-spacing:.1em
+}
+
+p{
+  margin:6px 0;
+  color:#b8c8d8;
+  font-size:13px;
+  line-height:1.45
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px
+}
+
+.card{
+  padding:11px;
+  border:1px solid #789ab522;
+  border-radius:14px;
+  background:#0a162566
+}
+
+.row{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-wrap:wrap
+}
+
+select,input[type=text]{
+  width:100%;
+  padding:10px;
+  border-radius:10px;
+  border:1px solid #29435d;
+  background:#07111e;
+  color:#fff
+}
+
+.small{
+  font-size:11px;
+  color:#8197aa
+}
+
+.ok{color:#67f0a4}
+.bad{color:#ff7187}
+.warn{color:#ffd56a}
+
+#calBar{
+  position:absolute;
+  z-index:15;
+  left:50%;
+  bottom:18px;
+  transform:translateX(-50%);
+  display:none;
+  min-width:min(560px,calc(100vw - 28px));
+  padding:12px;
+  border:1px solid #55dcff66;
+  border-radius:18px;
+  background:#030b14dd;
+  backdrop-filter:blur(16px);
+  text-align:center
+}
+
+#calBar.show{display:block}
+
+#calTarget{
+  position:absolute;
+  z-index:14;
+  width:58px;
+  height:58px;
+  margin:-29px 0 0 -29px;
+  border:3px solid #65e7ff;
+  border-radius:50%;
+  box-shadow:0 0 22px #2bd9ff,0 0 60px #1ebeff55;
+  display:none;
+  pointer-events:none
+}
+
+#calTarget:after,
+#calTarget:before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  background:#65e7ff;
+  transform:translate(-50%,-50%)
+}
+
+#calTarget:after{
+  width:74px;
+  height:2px
+}
+
+#calTarget:before{
+  width:2px;
+  height:74px
+}
+
+#toast{
+  position:absolute;
+  z-index:30;
+  left:50%;
+  top:72px;
+  transform:translateX(-50%);
+  padding:10px 14px;
+  border-radius:999px;
+  background:#030c15ee;
+  border:1px solid #5fd7ff59;
+  opacity:0;
+  transition:.2s;
+  pointer-events:none;
+  font-size:13px;
+  max-width:calc(100vw - 30px);
+  text-align:center
+}
+
+#toast.show{opacity:1}
+
+#guide{
+  position:absolute;
+  z-index:25;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+  background:#0000007a;
+  backdrop-filter:blur(5px)
+}
+
+#guide.show{display:flex}
+
+.guideBox{
+  width:min(520px,100%);
+  border:1px solid #5bdeff6b;
+  border-radius:24px;
+  padding:22px;
+  background:#040c16f5;
+  box-shadow:0 0 60px #00d2ff29
+}
+
+.guideIcon{font-size:42px}
+
+.guideBox h3{
+  font-size:23px;
+  margin:8px 0
+}
+
+.guideBox p{font-size:15px}
+
+.progress{
+  height:5px;
+  background:#132536;
+  border-radius:99px;
+  overflow:hidden;
+  margin:16px 0
+}
+
+.progress i{
+  display:block;
+  height:100%;
+  background:#57dcff;
+  width:0
+}
+
+#diag{
+  font-size:12px;
+  line-height:1.6
+}
+
+@media(max-width:600px){
+  #dashboard{
+    width:calc(100vw - 20px);
+    right:10px;
+    top:70px;
+    max-height:calc(100vh - 80px)
+  }
+
+  .grid{
+    grid-template-columns:1fr 1fr
+  }
+
+  #calBar{
+    bottom:10px
+  }
+}
 </style>
 </head>
+
 <body>
+
 <div id="stage">
-<video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas>
-<div id="hud"><span class="badge" id="status">● Cámara apagada</span><span class="badge" id="objectStatus">Objeto: —</span><span class="badge" id="calStatus">Calibración: —</span></div>
+
+<video id="video" autoplay muted playsinline></video>
+<canvas id="overlay"></canvas>
+
+<div id="hud">
+  <span class="badge" id="status">● Cámara apagada</span>
+  <span class="badge" id="objectStatus">Objeto: —</span>
+  <span class="badge" id="calStatus">Calibración: —</span>
+</div>
+
 <button id="menuBtn" onclick="toggleMenu()">☰</button>
+
 <div id="dashboard">
-<h1>🪄 Gesture Wand <span class="small">V5.2</span></h1><p>Control gestual con calibración asistida y tutorial interactivo.</p>
-<h2>1 · Preparación</h2><div class="grid"><button id="cameraBtn" class="primary">Activar cámara</button><button id="bgBtn">Capturar fondo</button><button id="learnBtn">Aprender objeto</button><button id="guideBtn">Tutorial</button></div>
-<h2>2 · Punta</h2><div class="grid"><button id="tipABtn">Punta A</button><button id="tipBBtn">Punta B</button></div>
-<h2>3 · Sensores</h2><div class="card"><button id="sensorBtn" class="primary">Activar sensores</button><p id="sensorState">Sensores: apagados</p></div>
-<h2>4 · Calibración</h2><div class="card"><select id="calCount"><option value="5">5 puntos</option><option value="9" selected>9 puntos</option><option value="13">13 puntos</option></select><p>Lleva la punta al objetivo, mantenla quieta y pulsa <b>CAPTURAR PUNTO</b>. Se toman varias muestras.</p><div class="grid"><button id="calStart" class="primary">Calibrar pantalla</button><button id="calCancel" class="danger">Cancelar</button></div></div>
-<h2>5 · Prueba y uso</h2><div class="grid"><button id="touchBtn">Activar puntero</button><button id="saveBtn" class="primary">Guardar perfil</button><button id="resetBtn" class="danger">Reiniciar</button></div>
-<h2>Diagnóstico</h2><div class="card" id="diag">Cámara: <b>—</b><br>Punta: <b>—</b><br>X/Y: <b>—</b><br>Objetivo: <b>—</b><br>Distancia: <b>—</b><br>Estabilidad: <b>—</b></div>
-<h2>Gesto → acción</h2><div class="card"><select id="action"><option value="NONE">Sin acción</option><option value="UP">Arriba</option><option value="DOWN">Abajo</option><option value="LEFT">Izquierda</option><option value="RIGHT">Derecha</option><option value="VOLUME_UP">Subir volumen</option><option value="VOLUME_DOWN">Bajar volumen</option><option value="COPY">Copiar</option><option value="PASTE">Pegar</option><option value="BACK">Atrás</option><option value="HOME">Inicio</option><option value="NOTIFICATIONS">Panel de notificaciones</option></select></div>
+
+<h1>🪄 Gesture Wand <span class="small">V5.2</span></h1>
+<p>Control gestual con calibración asistida y tutorial interactivo.</p>
+
+<h2>1 · Preparación</h2>
+
+<div class="grid">
+  <button id="cameraBtn" class="primary">Activar cámara</button>
+  <button id="bgBtn">Capturar fondo</button>
+  <button id="learnBtn">Aprender objeto</button>
+  <button id="guideBtn">Tutorial</button>
 </div>
+
+<h2>2 · Punta</h2>
+
+<div class="grid">
+  <button id="tipABtn">Punta A</button>
+  <button id="tipBBtn">Punta B</button>
+</div>
+
+<h2>3 · Sensores</h2>
+
+<div class="card">
+  <button id="sensorBtn" class="primary">Activar sensores</button>
+  <p id="sensorState">Sensores: apagados</p>
+</div>
+
+<h2>4 · Calibración</h2>
+
+<div class="card">
+
+<select id="calCount">
+  <option value="5">5 puntos</option>
+  <option value="9" selected>9 puntos</option>
+  <option value="13">13 puntos</option>
+</select>
+
+<p>
+Lleva la punta al objetivo, mantenla quieta y pulsa
+<b>CAPTURAR PUNTO</b>. El sistema toma varias muestras para obtener
+una posición estable.
+</p>
+
+<div class="grid">
+  <button id="calStart" class="primary">Calibrar pantalla</button>
+  <button id="calCancel" class="danger">Cancelar</button>
+</div>
+
+</div>
+
+<h2>5 · Prueba y uso</h2>
+
+<div class="grid">
+  <button id="touchBtn">Activar puntero</button>
+  <button id="saveBtn" class="primary">Guardar perfil</button>
+  <button id="resetBtn" class="danger">Reiniciar</button>
+</div>
+
+<h2>Diagnóstico</h2>
+
+<div class="card" id="diag">
+Cámara: <b>—</b><br>
+Punta: <b>—</b><br>
+X/Y: <b>—</b><br>
+Objetivo: <b>—</b><br>
+Distancia: <b>—</b><br>
+Estabilidad: <b>—</b>
+</div>
+
+<h2>Gesto → acción</h2>
+
+<div class="card">
+
+<select id="action">
+<option value="NONE">Sin acción</option>
+<option value="UP">Arriba</option>
+<option value="DOWN">Abajo</option>
+<option value="LEFT">Izquierda</option>
+<option value="RIGHT">Derecha</option>
+<option value="VOLUME_UP">Subir volumen</option>
+<option value="VOLUME_DOWN">Bajar volumen</option>
+<option value="COPY">Copiar</option>
+<option value="PASTE">Pegar</option>
+<option value="BACK">Atrás</option>
+<option value="HOME">Inicio</option>
+<option value="NOTIFICATIONS">Panel de notificaciones</option>
+</select>
+
+</div>
+
+</div>
+
 <div id="calTarget"></div>
-<div id="calBar"><div><b id="calTitle">Calibración</b> · <span id="calCounter">0/9</span></div><p id="calHint">Coloca la punta sobre el objetivo.</p><div class="row" style="justify-content:center"><button id="captureBtn" class="primary">🎯 CAPTURAR PUNTO</button><button id="calBarCancel" class="danger">Cancelar</button></div></div>
-<div id="toast"></div>
-<div id="guide"><div class="guideBox"><div class="guideIcon" id="guideIcon">🪄</div><h3 id="guideTitle">Bienvenido</h3><p id="guideText"></p><div class="progress"><i id="guideProgress"></i></div><div class="row" style="justify-content:space-between"><button id="guideSkip">Cerrar</button><button id="guideNext" class="primary">Comenzar</button></div></div></div>
+
+<div id="calBar">
+
+<div>
+<b id="calTitle">Calibración</b>
+·
+<span id="calCounter">0/9</span>
 </div>
+
+<p id="calHint">
+Coloca la punta sobre el objetivo.
+</p>
+
+<div class="row" style="justify-content:center">
+
+<button id="captureBtn" class="primary">
+🎯 CAPTURAR PUNTO
+</button>
+
+<button id="calBarCancel" class="danger">
+Cancelar
+</button>
+
+</div>
+
+</div>
+
+<div id="toast"></div>
+
+<div id="guide">
+
+<div class="guideBox">
+
+<div class="guideIcon" id="guideIcon">🪄</div>
+
+<h3 id="guideTitle">Bienvenido</h3>
+
+<p id="guideText"></p>
+
+<div class="progress">
+<i id="guideProgress"></i>
+</div>
+
+<div class="row" style="justify-content:space-between">
+
+<button id="guideSkip">
+Cerrar
+</button>
+
+<button id="guideNext" class="primary">
+Comenzar
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
 <script>
 'use strict';
-const $=id=>document.getElementById(id),video=$('video'),canvas=$('overlay'),ctx=canvas.getContext('2d',{willReadFrequently:true}),stage=$('stage');
-const S={stream:null,bg:null,learned:null,tip:'A',filtered:null,history:[],stable:0,sensors:false,sensorsBound:false,cal:false,calPoints:[],calIndex:0,calTotal:9,calTarget:null,calBusy:false,H:null,calGeometry:null,touch:false,profileKey:'gesture_wand_profile_v52',toastTimer:null};
-function toast(m){$('toast').textContent=m;$('toast').classList.add('show');clearTimeout(S.toastTimer);S.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
-function toggleMenu(){$('dashboard').classList.toggle('hidden');$('menuBtn').style.display=$('dashboard').classList.contains('hidden')?'block':'none'}
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}}
-function setStatus(t,c=''){$('status').textContent=t;$('status').className='badge '+c}resize();window.onresize=()=>{resize();if(S.cal)positionTarget();invalidateGeometry()};
-async function startCamera(){try{if(!window.isSecureContext)throw Error('Necesitas HTTPS');if(S.stream)return;S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=S.stream;await video.play();setStatus('● Cámara activa','ok');$('cameraBtn').textContent='Cámara activa';toast('Cámara lista')}catch(e){setStatus('● Error de cámara','bad');toast('No se pudo activar: '+e.message)}}
-$('cameraBtn').onclick=startCamera;
-$('bgBtn').onclick=()=>{if(video.readyState<2){toast('Activa la cámara primero');return}const c=document.createElement('canvas');c.width=video.videoWidth||640;c.height=video.videoHeight||480;c.getContext('2d').drawImage(video,0,0,c.width,c.height);S.bg=c;toast('✅ Fondo capturado')};
-$('learnBtn').onclick=()=>{if(!S.bg){toast('Captura primero el fondo');return}S.learned={time:Date.now()};$('objectStatus').textContent='Objeto: aprendido ✓';toast('Objeto aprendido')};
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-function median(a){if(!a.length)return null;const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)]}
-function robustCenter(a){if(!a.length)return null;const mx=median(a.map(p=>p.x)),my=median(a.map(p=>p.y)),k=a.filter(p=>Math.hypot(p.x-mx,p.y-my)<=32);const u=k.length>=8?k:a;return{x:median(u.map(p=>p.x)),y:median(u.map(p=>p.y))}}
-function detect(){
- if(!S.bg||video.readyState<2)return null;const W=video.videoWidth||640,H=video.videoHeight||480,c=document.createElement('canvas');c.width=180;c.height=Math.round(180*H/W);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(video,0,0,c.width,c.height);
- const cur=x.getImageData(0,0,c.width,c.height).data,bg=document.createElement('canvas');bg.width=c.width;bg.height=c.height;bg.getContext('2d').drawImage(S.bg,0,0,c.width,c.height);const base=bg.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,mask=new Uint8Array(c.width*c.height);
- for(let i=0;i<mask.length;i++){const k=i*4,d=Math.abs(cur[k]-base[k])+Math.abs(cur[k+1]-base[k+1])+Math.abs(cur[k+2]-base[k+2]);mask[i]=d>48?1:0}
- let minx=c.width,miny=c.height,maxx=-1,maxy=-1,n=0;for(let y=1;y<c.height-1;y++)for(let xx=1;xx<c.width-1;xx++){if(!mask[y*c.width+xx])continue;let nb=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)nb+=mask[(y+dy)*c.width+xx+dx];if(nb<3)continue;minx=Math.min(minx,xx);maxx=Math.max(maxx,xx);miny=Math.min(miny,y);maxy=Math.max(maxy,y);n++}
- if(n<80||maxx<0)return null;const cx=(minx+maxx)/2,cy=(miny+maxy)/2,pts=[];for(let y=miny;y<=maxy;y++)for(let xx=minx;xx<=maxx;xx++)if(mask[y*c.width+xx])pts.push({x:xx,y});
- let sxx=0,syy=0,sxy=0;for(const p of pts){const dx=p.x-cx,dy=p.y-cy;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}const ang=.5*Math.atan2(2*sxy,sxx-syy),ux=Math.cos(ang),uy=Math.sin(ang);let lo=Infinity,hi=-Infinity;for(const p of pts){const q=(p.x-cx)*ux+(p.y-cy)*uy;lo=Math.min(lo,q);hi=Math.max(hi,q)}const a={x:cx+ux*hi,y:cy+uy*hi},b={x:cx+ux*lo,y:cy+uy*lo},q=S.tip==='A'?a:b,sp={x:(1-q.x/c.width)*stage.clientWidth,y:q.y/c.height*stage.clientHeight};S.history.push(sp);if(S.history.length>40)S.history.shift();const old=S.filtered;S.filtered=robustCenter(S.history.slice(-12));S.stable=old&&dist(old,S.filtered)<18?S.stable+1:0;return{a:{x:(1-a.x/c.width)*stage.clientWidth,y:a.y/c.height*stage.clientHeight},b:{x:(1-b.x/c.width)*stage.clientWidth,y:b.y/c.height*stage.clientHeight},tip:S.filtered}
+
+const $ = id => document.getElementById(id);
+
+const video = $('video');
+const canvas = $('overlay');
+const ctx = canvas.getContext('2d',{willReadFrequently:true});
+const stage = $('stage');
+
+const S = {
+  stream:null,
+  bg:null,
+  learned:null,
+
+  tip:'A',
+
+  filtered:null,
+  history:[],
+  stable:0,
+
+  sensors:false,
+  sensorsBound:false,
+  sensorLast:0,
+
+  cal:false,
+  calPoints:[],
+  calIndex:0,
+  calTotal:9,
+  calTarget:null,
+  calBusy:false,
+
+  H:null,
+  calGeometry:null,
+
+  touch:false,
+
+  profileKey:'gesture_wand_profile_v52',
+
+  toastTimer:null
+};
+
+function toast(message){
+
+  $('toast').textContent = message;
+  $('toast').classList.add('show');
+
+  clearTimeout(S.toastTimer);
+
+  S.toastTimer = setTimeout(()=>{
+    $('toast').classList.remove('show');
+  },2300);
 }
-function draw(d){resize();ctx.clearRect(0,0,canvas.width,canvas.height);if(!d)return;ctx.strokeStyle='#63e8ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(d.a.x,d.a.y);ctx.lineTo(d.b.x,d.b.y);ctx.stroke();for(const p of[d.a,d.b]){ctx.beginPath();ctx.arc(p.x,p.y,9,0,7);ctx.stroke()}if(d.tip){ctx.fillStyle='#63e8ff';ctx.beginPath();ctx.arc(d.tip.x,d.tip.y,8,0,7);ctx.fill()}if(S.H&&!S.cal&&d.tip){const m=mapPoint(d.tip);if(m){ctx.strokeStyle='#8affc1';ctx.beginPath();ctx.arc(m.x,m.y,12,0,7);ctx.stroke()}}}
-function homography(src,dst){const A=[],b=[];for(let i=0;i<src.length;i++){let{x,y}=src[i],u=dst[i].x,v=dst[i].y;A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}const n=8,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<M.length;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-9)return null;[M[c],M[p]]=[M[p],M[c]];let q=M[c][c];for(let j=c;j<=n;j++)M[c][j]/=q;for(let r=0;r<M.length;r++)if(r!==c){let f=M[r][c];for(let j=c;j<=n;j++)M[r][j]-=f*M[c][j]}}return[...M.map(r=>r[n]),1]}
-function mapPoint(p){if(!S.H)return null;const[a,b,c,d,e,f,g,h]=S.H,den=g*p.x+h*p.y+1;return{x:(a*p.x+b*p.y+c)/den,y:(d*p.x+e*p.y+f)/den}}
-function targetFor(i,n){if(n===5)return[{x:.1,y:.1},{x:.9,y:.1},{x:.9,y:.9},{x:.1,y:.9},{x:.5,y:.5}][i]&&{x:[.1,.9,.9,.1,.5][i]*stage.clientWidth,y:[.1,.1,.9,.9,.5][i]*stage.clientHeight};const cols=n===9?3:4,rows=n===9?3:4,arr=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)arr.push({x:(.1+.8*c/(cols-1))*stage.clientWidth,y:(.1+.8*r/(rows-1))*stage.clientHeight});if(n===13)arr.splice(10,0,{x:.5*stage.clientWidth,y:.5*stage.clientHeight});return arr[i]}
-function positionTarget(){const t=targetFor(S.calIndex,S.calTotal);S.calTarget=t;$('calTarget').style.left=t.x+'px';$('calTarget').style.top=t.y+'px';$('calCounter').textContent=(S.calIndex+1)+'/'+S.calTotal}
-function startCalibration(){if(!S.learned){toast('Aprende primero el objeto');return}S.cal=true;S.calPoints=[];S.calIndex=0;S.calTotal=+$('calCount').value;S.calBusy=false;S.H=null;$('dashboard').classList.add('hidden');$('menuBtn').style.display='block';$('calBar').classList.add('show');$('calTarget').style.display='block';positionTarget();$('calStatus').textContent='Calibración: en curso';toast('Lleva la punta al objetivo')}
-function cancelCalibration(){S.cal=false;S.calBusy=false;$('calBar').classList.remove('show');$('calTarget').style.display='none';$('calStatus').textContent='Calibración: cancelada'}
-$('calStart').onclick=startCalibration;$('calCancel').onclick=cancelCalibration;$('calBarCancel').onclick=cancelCalibration;
-$('captureBtn').onclick=async()=>{if(!S.cal||S.calBusy)return;if(!S.filtered){toast('❌ No detecto la punta');return}const t=S.calTarget,near=S.history.slice(-30).filter(p=>dist(p,t)<75);if(near.length<10){toast('🟡 Acerca la punta y mantenla quieta');return}const c=robustCenter(near),d=dist(c,t),spread=Math.max(...near.map(p=>dist(p,c)));if(d>75){toast('🔴 Acerca la punta: '+Math.round(d)+' px');return}if(spread>40){toast('🟡 Mantén la punta más quieta');return}S.calBusy=true;$('captureBtn').disabled=true;$('calHint').textContent='📸 Capturando muestras…';await new Promise(r=>setTimeout(r,180));const f=robustCenter(S.history.slice(-30).filter(p=>dist(p,t)<75))||c;S.calPoints.push({src:f,dst:{x:t.x,y:t.y}});S.calIndex++;toast('✅ Punto '+S.calPoints.length+' capturado');S.calBusy=false;$('captureBtn').disabled=false;if(S.calIndex>=S.calTotal){const src=S.calPoints.map(p=>p.src),dst=S.calPoints.map(p=>p.dst);S.H=homography(src,dst);S.calGeometry={w:stage.clientWidth,h:stage.clientHeight};S.cal=false;$('calBar').classList.remove('show');$('calTarget').style.display='none';if(S.H){$('calStatus').textContent='Calibración: completada';toast('🎉 Calibración completada');saveProfile()}else toast('❌ Error de calibración');return}positionTarget()};
-async function activateSensors(){try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){if(await DeviceMotionEvent.requestPermission()!=='granted')throw Error('Permiso denegado')}if(!S.sensorsBound){addEventListener('devicemotion',()=>{}, {passive:true});addEventListener('deviceorientation',()=>{}, {passive:true});S.sensorsBound=true}S.sensors=true;$('sensorState').textContent='Sensores: activos ✓';toast('Sensores activos')}catch(e){toast('Sensores no disponibles: '+e.message)}}
-$('sensorBtn').onclick=activateSensors;
-function saveProfile(){localStorage.setItem(S.profileKey,JSON.stringify({version:'5.2',tip:S.tip,H:S.H,calGeometry:S.calGeometry,object:S.learned,action:$('action').value,savedAt:new Date().toISOString()}));toast('💾 Perfil guardado')}
-$('saveBtn').onclick=saveProfile;
-function loadProfile(){for(const k of['gesture_wand_profile_v52','gesture_wand_profiles_v50','gesture_wand_profile_v41','gesture_wand_profile_v40'])try{const p=JSON.parse(localStorage.getItem(k)||'null');if(p){S.tip=p.tip||'A';S.H=p.H||p.homography||null;S.calGeometry=p.calGeometry||null;S.learned=p.object||p.objectModel||null;$('objectStatus').textContent=S.learned?'Objeto: perfil cargado ✓':'Objeto: —';$('calStatus').textContent=S.H?'Calibración: perfil cargado ✓':'Calibración: —';return}}catch(e){}}
+
+function toggleMenu(){
+
+  $('dashboard').classList.toggle('hidden');
+
+  $('menuBtn').style.display =
+    $('dashboard').classList.contains('hidden')
+      ? 'block'
+      : 'none';
+}
+
+function setStatus(text,cls=''){
+
+  $('status').textContent=text;
+  $('status').className='badge '+cls;
+}
+
+function resize(){
+
+  const w=stage.clientWidth;
+  const h=stage.clientHeight;
+
+  if(canvas.width!==w || canvas.height!==h){
+
+    canvas.width=w;
+    canvas.height=h;
+  }
+}
+
+resize();
+
+window.addEventListener('resize',()=>{
+
+  resize();
+
+  if(S.cal){
+    positionTarget();
+  }
+
+  invalidateGeometry();
+});
+
+async function startCamera(){
+
+  try{
+
+    if(!window.isSecureContext){
+      throw new Error('Necesitas HTTPS');
+    }
+
+    if(S.stream){
+      return;
+    }
+
+    if(!navigator.mediaDevices ||
+       !navigator.mediaDevices.getUserMedia){
+
+      throw new Error('Este navegador no permite acceder a la cámara');
+    }
+
+    S.stream =
+      await navigator.mediaDevices.getUserMedia({
+
+        video:{
+          facingMode:'user',
+          width:{ideal:1280},
+          height:{ideal:720}
+        },
+
+        audio:false
+
+      });
+
+    video.srcObject=S.stream;
+
+    await video.play();
+
+    setStatus('● Cámara activa','ok');
+
+    $('cameraBtn').textContent='Cámara activa';
+
+    toast('📷 Cámara lista');
+
+  }catch(error){
+
+    setStatus('● Error de cámara','bad');
+
+    toast('No se pudo activar la cámara: '+error.message);
+  }
+}
+
+$('cameraBtn').onclick=startCamera;
+
+$('bgBtn').onclick=()=>{
+
+  if(video.readyState<2){
+
+    toast('Activa la cámara primero');
+
+    return;
+  }
+
+  const c=document.createElement('canvas');
+
+  c.width=video.videoWidth||640;
+  c.height=video.videoHeight||480;
+
+  const cctx=c.getContext('2d');
+
+  cctx.drawImage(
+    video,
+    0,
+    0,
+    c.width,
+    c.height
+  );
+
+  S.bg=c;
+
+  toast('✅ Fondo capturado');
+};
+
+$('learnBtn').onclick=()=>{
+
+  if(!S.bg){
+
+    toast('Captura primero el fondo');
+
+    return;
+  }
+
+  S.learned={
+    time:Date.now()
+  };
+
+  $('objectStatus').textContent='Objeto: aprendido ✓';
+
+  toast('🪄 Objeto aprendido');
+};
+
+function dist(a,b){
+
+  return Math.hypot(
+    a.x-b.x,
+    a.y-b.y
+  );
+}
+
+function median(values){
+
+  if(!values.length){
+    return null;
+  }
+
+  const sorted=[...values].sort(
+    (a,b)=>a-b
+  );
+
+  return sorted[
+    Math.floor(sorted.length/2)
+  ];
+}
+
+function robustCenter(points){
+
+  if(!points.length){
+    return null;
+  }
+
+  const mx=median(
+    points.map(p=>p.x)
+  );
+
+  const my=median(
+    points.map(p=>p.y)
+  );
+
+  const filtered=points.filter(p=>
+    Math.hypot(
+      p.x-mx,
+      p.y-my
+    )<=32
+  );
+
+  const usable=
+    filtered.length>=8
+      ? filtered
+      : points;
+
+  return {
+    x:median(usable.map(p=>p.x)),
+    y:median(usable.map(p=>p.y))
+  };
+}
+function detect(){
+
+  if(!S.bg || video.readyState<2){
+    return null;
+  }
+
+  const W=video.videoWidth||640;
+  const H=video.videoHeight||480;
+
+  const c=document.createElement('canvas');
+
+  c.width=180;
+  c.height=Math.round(180*H/W);
+
+  const x=c.getContext(
+    '2d',
+    {willReadFrequently:true}
+  );
+
+  x.drawImage(
+    video,
+    0,
+    0,
+    c.width,
+    c.height
+  );
+
+  const current=
+    x.getImageData(
+      0,
+      0,
+      c.width,
+      c.height
+    ).data;
+
+  const bg=document.createElement('canvas');
+
+  bg.width=c.width;
+  bg.height=c.height;
+
+  const bx=bg.getContext('2d');
+
+  bx.drawImage(
+    S.bg,
+    0,
+    0,
+    c.width,
+    c.height
+  );
+
+  const base=
+    bg.getContext(
+      '2d',
+      {willReadFrequently:true}
+    ).getImageData(
+      0,
+      0,
+      c.width,
+      c.height
+    ).data;
+
+  const mask=
+    new Uint8Array(
+      c.width*c.height
+    );
+
+  for(
+    let i=0;
+    i<mask.length;
+    i++
+  ){
+
+    const k=i*4;
+
+    const difference =
+      Math.abs(current[k]-base[k])+
+      Math.abs(current[k+1]-base[k+1])+
+      Math.abs(current[k+2]-base[k+2]);
+
+    mask[i]=difference>48?1:0;
+  }
+
+  let minx=c.width;
+  let miny=c.height;
+  let maxx=-1;
+  let maxy=-1;
+  let count=0;
+
+  for(
+    let y=1;
+    y<c.height-1;
+    y++
+  ){
+
+    for(
+      let xx=1;
+      xx<c.width-1;
+      xx++
+    ){
+
+      if(!mask[y*c.width+xx]){
+        continue;
+      }
+
+      let neighbors=0;
+
+      for(
+        let dy=-1;
+        dy<=1;
+        dy++
+      ){
+
+        for(
+          let dx=-1;
+          dx<=1;
+          dx++
+        ){
+
+          neighbors +=
+            mask[
+              (y+dy)*c.width+
+              xx+dx
+            ];
+        }
+      }
+
+      if(neighbors<3){
+        continue;
+      }
+
+      minx=Math.min(minx,xx);
+      maxx=Math.max(maxx,xx);
+      miny=Math.min(miny,y);
+      maxy=Math.max(maxy,y);
+
+      count++;
+    }
+  }
+
+  if(
+    count<80 ||
+    maxx<0 ||
+    maxy<0
+  ){
+
+    return null;
+  }
+
+  const centerX=
+    (minx+maxx)/2;
+
+  const centerY=
+    (miny+maxy)/2;
+
+  const points=[];
+
+  for(
+    let y=miny;
+    y<=maxy;
+    y++
+  ){
+
+    for(
+      let xx=minx;
+      xx<=maxx;
+      xx++
+    ){
+
+      if(
+        mask[
+          y*c.width+xx
+        ]
+      ){
+
+        points.push({
+          x:xx,
+          y:y
+        });
+      }
+    }
+  }
+
+  let sxx=0;
+  let syy=0;
+  let sxy=0;
+
+  for(const p of points){
+
+    const dx=p.x-centerX;
+    const dy=p.y-centerY;
+
+    sxx+=dx*dx;
+    syy+=dy*dy;
+    sxy+=dx*dy;
+  }
+
+  const angle=
+    0.5*
+    Math.atan2(
+      2*sxy,
+      sxx-syy
+    );
+
+  const ux=Math.cos(angle);
+  const uy=Math.sin(angle);
+
+  let low=Infinity;
+  let high=-Infinity;
+
+  for(const p of points){
+
+    const q=
+      (p.x-centerX)*ux+
+      (p.y-centerY)*uy;
+
+    low=Math.min(low,q);
+    high=Math.max(high,q);
+  }
+
+  const a={
+    x:centerX+ux*high,
+    y:centerY+uy*high
+  };
+
+  const b={
+    x:centerX+ux*low,
+    y:centerY+uy*low
+  };
+
+  const selected=
+    S.tip==='A'
+      ? a
+      : b;
+
+  /*
+   * IMPORTANTE:
+   * Aquí se hace la inversión horizontal UNA SOLA VEZ.
+   * Toda la calibración utiliza este mismo sistema.
+   */
+
+  const screenPoint={
+    x:(1-selected.x/c.width)*
+      stage.clientWidth,
+
+    y:(selected.y/c.height)*
+      stage.clientHeight
+  };
+
+  S.history.push(screenPoint);
+
+  if(S.history.length>40){
+    S.history.shift();
+  }
+
+  const previous=S.filtered;
+
+  S.filtered=
+    robustCenter(
+      S.history.slice(-12)
+    );
+
+  if(
+    previous &&
+    S.filtered &&
+    dist(previous,S.filtered)<18
+  ){
+
+    S.stable++;
+
+  }else{
+
+    S.stable=0;
+  }
+
+  return {
+
+    a:{
+      x:(1-a.x/c.width)*
+        stage.clientWidth,
+
+      y:(a.y/c.height)*
+        stage.clientHeight
+    },
+
+    b:{
+      x:(1-b.x/c.width)*
+        stage.clientWidth,
+
+      y:(b.y/c.height)*
+        stage.clientHeight
+    },
+
+    tip:S.filtered
+  };
+}
+
+function draw(data){
+
+  resize();
+
+  ctx.clearRect(
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  if(!data){
+    return;
+  }
+
+  ctx.lineWidth=4;
+  ctx.strokeStyle='#63e8ff';
+
+  ctx.beginPath();
+
+  ctx.moveTo(
+    data.a.x,
+    data.a.y
+  );
+
+  ctx.lineTo(
+    data.b.x,
+    data.b.y
+  );
+
+  ctx.stroke();
+
+  for(
+    const point of [
+      data.a,
+      data.b
+    ]
+  ){
+
+    ctx.beginPath();
+
+    ctx.arc(
+      point.x,
+      point.y,
+      9,
+      0,
+      Math.PI*2
+    );
+
+    ctx.stroke();
+  }
+
+  if(data.tip){
+
+    ctx.fillStyle='#63e8ff';
+
+    ctx.shadowBlur=18;
+    ctx.shadowColor='#25d8ff';
+
+    ctx.beginPath();
+
+    ctx.arc(
+      data.tip.x,
+      data.tip.y,
+      8,
+      0,
+      Math.PI*2
+    );
+
+    ctx.fill();
+
+    ctx.shadowBlur=0;
+  }
+
+  if(
+    S.H &&
+    !S.cal &&
+    data.tip
+  ){
+
+    const mapped=
+      mapPoint(data.tip);
+
+    if(mapped){
+
+      ctx.strokeStyle='#8affc1';
+
+      ctx.beginPath();
+
+      ctx.arc(
+        mapped.x,
+        mapped.y,
+        12,
+        0,
+        Math.PI*2
+      );
+
+      ctx.stroke();
+    }
+  }
+}
+
+function homography(src,dst){
+
+  const A=[];
+  const B=[];
+
+  for(
+    let i=0;
+    i<src.length;
+    i++
+  ){
+
+    const x=src[i].x;
+    const y=src[i].y;
+
+    const u=dst[i].x;
+    const v=dst[i].y;
+
+    A.push([
+      x,y,1,
+      0,0,0,
+      -u*x,
+      -u*y
+    ]);
+
+    B.push(u);
+
+    A.push([
+      0,0,0,
+      x,y,1,
+      -v*x,
+      -v*y
+    ]);
+
+    B.push(v);
+  }
+
+  const n=8;
+
+  const M=
+    A.map(
+      (row,i)=>[
+        ...row,
+        B[i]
+      ]
+    );
+
+  for(
+    let column=0;
+    column<n;
+    column++
+  ){
+
+    let pivot=column;
+
+    for(
+      let row=column+1;
+      row<M.length;
+      row++
+    ){
+
+      if(
+        Math.abs(
+          M[row][column]
+        )>
+        Math.abs(
+          M[pivot][column]
+        )
+      ){
+
+        pivot=row;
+      }
+    }
+
+    if(
+      Math.abs(
+        M[pivot][column]
+      )<1e-9
+    ){
+
+      return null;
+    }
+
+    [
+      M[column],
+      M[pivot]
+    ]=[
+      M[pivot],
+      M[column]
+    ];
+
+    const divisor=
+      M[column][column];
+
+    for(
+      let j=column;
+      j<=n;
+      j++
+    ){
+
+      M[column][j]/=divisor;
+    }
+
+    for(
+      let row=0;
+      row<M.length;
+      row++
+    ){
+
+      if(row===column){
+        continue;
+      }
+
+      const factor=
+        M[row][column];
+
+      for(
+        let j=column;
+        j<=n;
+        j++
+      ){
+
+        M[row][j]
+          -=factor*M[column][j];
+      }
+    }
+  }
+
+  return [
+    ...M.map(row=>row[n]),
+    1
+  ];
+}
+
+function mapPoint(point){
+
+  if(!S.H){
+    return null;
+  }
+
+  const [
+    a,b,c,
+    d,e,f,
+    g,h
+  ]=S.H;
+
+  const denominator=
+    g*point.x+
+    h*point.y+
+    1;
+
+  if(
+    !Number.isFinite(denominator) ||
+    Math.abs(denominator)<1e-9
+  ){
+
+    return null;
+  }
+
+  return {
+
+    x:
+      (a*point.x+
+       b*point.y+
+       c)/
+      denominator,
+
+    y:
+      (d*point.x+
+       e*point.y+
+       f)/
+      denominator
+  };
+}
+
+function targetFor(index,total){
+
+  const W=stage.clientWidth;
+  const H=stage.clientHeight;
+
+  if(total===5){
+
+    const targets=[
+      [.10,.10],
+      [.90,.10],
+      [.90,.90],
+      [.10,.90],
+      [.50,.50]
+    ];
+
+    return {
+      x:targets[index][0]*W,
+      y:targets[index][1]*H
+    };
+  }
+
+  if(total===9){
+
+    const targets=[];
+
+    for(let row=0;row<3;row++){
+
+      for(let col=0;col<3;col++){
+
+        targets.push({
+
+          x:
+            (.10+
+            .40*col)*
+            W,
+
+          y:
+            (.10+
+            .40*row)*
+            H
+        });
+      }
+    }
+
+    return targets[index];
+  }
+
+  const targets=[];
+
+  for(let row=0;row<4;row++){
+
+    for(let col=0;col<4;col++){
+
+      targets.push({
+
+        x:
+          (.10+
+          .2666666667*col)*
+          W,
+
+        y:
+          (.10+
+          .2666666667*row)*
+          H
+      });
+    }
+  }
+
+  /*
+   * 13 puntos:
+   * cuatro esquinas,
+   * bordes,
+   * centro y puntos intermedios.
+   */
+
+  const custom=[
+    {x:.10*W,y:.10*H},
+    {x:.50*W,y:.10*H},
+    {x:.90*W,y:.10*H},
+
+    {x:.10*W,y:.50*H},
+    {x:.50*W,y:.50*H},
+    {x:.90*W,y:.50*H},
+
+    {x:.10*W,y:.90*H},
+    {x:.50*W,y:.90*H},
+    {x:.90*W,y:.90*H},
+
+    {x:.30*W,y:.30*H},
+    {x:.70*W,y:.30*H},
+    {x:.30*W,y:.70*H},
+    {x:.70*W,y:.70*H}
+  ];
+
+  return custom[index];
+}
+
+function positionTarget(){
+
+  if(
+    !S.cal ||
+    !S.calTarget
+  ){
+
+    return;
+  }
+
+  const target=
+    targetFor(
+      S.calIndex,
+      S.calTotal
+    );
+
+  S.calTarget=target;
+
+  $('calTarget').style.left=
+    target.x+'px';
+
+  $('calTarget').style.top=
+    target.y+'px';
+
+  $('calCounter').textContent=
+    (S.calIndex+1)+
+    '/'+
+    S.calTotal;
+
+  $('calTitle').textContent=
+    'Calibración · punto '+
+    (S.calIndex+1);
+}
+
+function startCalibration(){
+
+  if(!S.learned){
+
+    toast(
+      'Primero aprende el objeto'
+    );
+
+    return;
+  }
+
+  if(!S.filtered){
+
+    toast(
+      'Primero coloca el objeto frente a la cámara'
+    );
+
+    return;
+  }
+
+  S.cal=true;
+  S.calPoints=[];
+  S.calIndex=0;
+  S.calTotal=
+    Number(
+      $('calCount').value
+    );
+
+  S.calBusy=false;
+  S.H=null;
+
+  /*
+   * Limpiamos historial para que las muestras
+   * de calibración sean actuales.
+   */
+
+  S.history=[];
+  S.filtered=null;
+  S.stable=0;
+
+  $('dashboard')
+    .classList
+    .add('hidden');
+
+  $('menuBtn').style.display='block';
+
+  $('calBar')
+    .classList
+    .add('show');
+
+  $('calTarget').style.display='block';
+
+  $('calStatus').textContent=
+    'Calibración: en curso';
+
+  S.calTarget=
+    targetFor(
+      0,
+      S.calTotal
+    );
+
+  positionTarget();
+
+  $('calHint').textContent=
+    'Coloca la punta sobre el objetivo.';
+
+  toast(
+    '🎯 Comienza la calibración'
+  );
+}
+
+$('calStart').onclick=
+  startCalibration;
+
+$('calCancel').onclick=
+  cancelCalibration;
+
+$('calBarCancel').onclick=
+  cancelCalibration;
+
+function cancelCalibration(){
+
+  S.cal=false;
+  S.calBusy=false;
+  S.calPoints=[];
+  S.calIndex=0;
+
+  $('calBar')
+    .classList
+    .remove('show');
+
+  $('calTarget').style.display='none';
+
+  $('calStatus').textContent=
+    'Calibración: cancelada';
+
+  toast(
+    'Calibración cancelada'
+  );
+}
+
+$('captureBtn').onclick=
+  captureCalibrationPoint;
+
+async function captureCalibrationPoint(){
+
+  if(
+    !S.cal ||
+    S.calBusy
+  ){
+
+    return;
+  }
+
+  if(!S.filtered){
+
+    toast(
+      '❌ No detecto la punta'
+    );
+
+    return;
+  }
+
+  const target=S.calTarget;
+
+  const recent=
+    S.history
+      .slice(-30);
+
+  const near=
+    recent.filter(
+      point=>
+        dist(point,target)<80
+    );
+
+  if(near.length<10){
+
+    toast(
+      '🟡 Acerca la punta al objetivo'
+    );
+
+    return;
+  }
+
+  const center=
+    robustCenter(near);
+
+  if(!center){
+
+    toast(
+      'No hay suficientes muestras'
+    );
+
+    return;
+  }
+
+  const distance=
+    dist(center,target);
+
+  const spread=
+    Math.max(
+      ...near.map(
+        point=>
+          dist(point,center)
+      )
+    );
+
+  if(distance>80){
+
+    toast(
+      '🔴 La punta está a '+
+      Math.round(distance)+
+      ' px del objetivo'
+    );
+
+    return;
+  }
+
+  if(spread>45){
+
+    toast(
+      '🟡 Mantén la punta quieta'
+    );
+
+    return;
+  }
+
+  S.calBusy=true;
+
+  $('captureBtn').disabled=true;
+
+  $('calHint').textContent=
+    '📸 Capturando muestras estables…';
+
+  /*
+   * Pequeña ventana adicional para conseguir
+   * muestras recientes y no una única fotografía.
+   */
+
+  await new Promise(
+    resolve=>setTimeout(resolve,250)
+  );
+
+  const finalSamples=
+    S.history
+      .slice(-30)
+      .filter(
+        point=>
+          dist(point,target)<80
+      );
+
+  const finalCenter=
+    robustCenter(finalSamples)||
+    center;
+
+  S.calPoints.push({
+
+    src:{
+      x:finalCenter.x,
+      y:finalCenter.y
+    },
+
+    dst:{
+      x:target.x,
+      y:target.y
+    }
+
+  });
+
+  const number=
+    S.calPoints.length;
+
+  toast(
+    '✅ Punto '+
+    number+
+    ' capturado'
+  );
+
+  S.calIndex++;
+
+  S.history=[];
+  S.filtered=null;
+  S.stable=0;
+
+  S.calBusy=false;
+
+  $('captureBtn').disabled=false;
+
+  if(
+    S.calIndex>=S.calTotal
+  ){
+
+    finishCalibration();
+
+    return;
+  }
+
+  $('calHint').textContent=
+    'Coloca la punta sobre el nuevo objetivo.';
+
+  S.calTarget=
+    targetFor(
+      S.calIndex,
+      S.calTotal
+    );
+
+  positionTarget();
+}
+
+function finishCalibration(){
+
+  const source=
+    S.calPoints.map(
+      point=>point.src
+    );
+
+  const destination=
+    S.calPoints.map(
+      point=>point.dst
+    );
+
+  const matrix=
+    homography(
+      source,
+      destination
+    );
+
+  if(!matrix){
+
+    S.H=null;
+
+    S.cal=false;
+
+    $('calBar')
+      .classList
+      .remove('show');
+
+    $('calTarget').style.display='none';
+
+    $('calStatus').textContent=
+      'Calibración: error';
+
+    toast(
+      '❌ No se pudo calcular la calibración'
+    );
+
+    return;
+  }
+
+  S.H=matrix;
+
+  S.calGeometry={
+    w:stage.clientWidth,
+    h:stage.clientHeight
+  };
+
+  let totalError=0;
+  let validErrors=0;
+
+  for(
+    let i=0;
+    i<source.length;
+    i++
+  ){
+
+    const mapped=
+      mapPoint(source[i]);
+
+    if(!mapped){
+      continue;
+    }
+
+    totalError+=
+      dist(
+        mapped,
+        destination[i]
+      );
+
+    validErrors++;
+  }
+
+  const averageError=
+    validErrors
+      ? totalError/validErrors
+      : Infinity;
+
+  S.cal=false;
+
+  $('calBar')
+    .classList
+    .remove('show');
+
+  $('calTarget').style.display='none';
+
+  if(
+    !Number.isFinite(averageError) ||
+    averageError>150
+  ){
+
+    S.H=null;
+
+    $('calStatus').textContent=
+      'Calibración: revisar';
+
+    toast(
+      '⚠️ Calibración con error alto. Repite los puntos.'
+    );
+
+    return;
+  }
+
+  $('calStatus').textContent=
+    'Calibración: '+
+    Math.round(averageError)+
+    ' px';
+
+  toast(
+    '🎉 Calibración completada · '+
+    Math.round(averageError)+
+    ' px'
+  );
+
+  saveProfile(true);
+}
+
+function invalidateGeometry(){
+
+  if(
+    !S.calGeometry ||
+    !S.H
+  ){
+
+    return;
+  }
+
+  const widthRatio=
+    Math.abs(
+      stage.clientWidth-
+      S.calGeometry.w
+    )/
+    Math.max(
+      1,
+      S.calGeometry.w
+    );
+
+  const heightRatio=
+    Math.abs(
+      stage.clientHeight-
+      S.calGeometry.h
+    )/
+    Math.max(
+      1,
+      S.calGeometry.h
+    );
+
+  if(
+    widthRatio>.08 ||
+    heightRatio>.08
+  ){
+
+    S.H=null;
+
+    $('calStatus').textContent=
+      'Calibración: requiere recalibrar';
+
+    if(S.touch){
+
+      S.touch=false;
+
+      $('touchBtn').textContent=
+        'Activar puntero';
+    }
+  }
+}
+
+async function activateSensors(){
+
+  if(S.sensors){
+
+    toast(
+      'Sensores ya están activos'
+    );
+
+    return;
+  }
+
+  try{
+
+    if(
+      typeof DeviceMotionEvent!=='undefined' &&
+      typeof DeviceMotionEvent.requestPermission==='function'
+    ){
+
+      const permission=
+        await DeviceMotionEvent.requestPermission();
+
+      if(permission!=='granted'){
+
+        throw new Error(
+          'Permiso denegado'
+        );
+      }
+    }
+
+    if(
+      typeof DeviceMotionEvent==='undefined'
+    ){
+
+      throw new Error(
+        'Este dispositivo no expone sensores de movimiento'
+      );
+    }
+
+    if(!S.sensorsBound){
+
+      window.addEventListener(
+        'devicemotion',
+        event=>{
+
+          S.sensorLast=
+            Date.now();
+
+        },
+        {passive:true}
+      );
+
+      window.addEventListener(
+        'deviceorientation',
+        event=>{
+
+          S.sensorLast=
+            Date.now();
+
+        },
+        {passive:true}
+      );
+
+      S.sensorsBound=true;
+    }
+
+    S.sensors=true;
+
+    $('sensorState').textContent=
+      'Sensores: activos ✓';
+
+    toast(
+      '📡 Sensores activos'
+    );
+
+  }catch(error){
+
+    $('sensorState').textContent=
+      'Sensores: no disponibles';
+
+    toast(
+      'Sensores no disponibles: '+
+      error.message
+    );
+  }
+}
+
+$('sensorBtn').onclick=
+  activateSensors;
+
+function saveProfile(silent=false){
+
+  const profile={
+
+    version:'5.2',
+
+    tip:S.tip,
+
+    H:S.H,
+
+    calGeometry:S.calGeometry,
+
+    object:S.learned,
+
+    action:$('action').value,
+
+    savedAt:
+      new Date().toISOString()
+  };
+
+  localStorage.setItem(
+    S.profileKey,
+    JSON.stringify(profile)
+  );
+
+  if(!silent){
+
+    toast(
+      '💾 Perfil guardado'
+    );
+  }
+}
+
+$('saveBtn').onclick=
+  ()=>saveProfile(false);
+
+function loadProfile(){
+
+  const keys=[
+    'gesture_wand_profile_v52',
+    'gesture_wand_profiles_v50',
+    'gesture_wand_profile_v41',
+    'gesture_wand_profile_v40'
+  ];
+
+  for(
+    const key of keys
+  ){
+
+    try{
+
+      const profile=
+        JSON.parse(
+          localStorage.getItem(key)||
+          'null'
+        );
+
+      if(!profile){
+        continue;
+      }
+
+      S.tip=
+        profile.tip||
+        profile.selectedTip||
+        'A';
+
+      S.H=
+        profile.H||
+        profile.homography||
+        null;
+
+      S.calGeometry=
+        profile.calGeometry||
+        profile.calibrationGeometry||
+        null;
+
+      S.learned=
+        profile.object||
+        profile.objectModel||
+        null;
+
+      if(profile.action){
+
+        $('action').value=
+          profile.action;
+      }
+
+      $('objectStatus').textContent=
+        S.learned
+          ? 'Objeto: perfil cargado ✓'
+          : 'Objeto: —';
+
+      $('calStatus').textContent=
+        S.H
+          ? 'Calibración: perfil cargado ✓'
+          : 'Calibración: —';
+
+      if(S.tip==='A'){
+
+        $('tipABtn')
+          .classList
+          .add('primary');
+
+      }else{
+
+        $('tipBBtn')
+          .classList
+          .add('primary');
+      }
+
+      return;
+
+    }catch(error){
+
+      /*
+       * Si un perfil antiguo está corrupto,
+       * simplemente probamos el siguiente.
+       */
+
+    }
+  }
+}
+
 loadProfile();
-$('tipABtn').onclick=()=>{S.tip='A';$('tipABtn').classList.add('primary');$('tipBBtn').classList.remove('primary');toast('Punta A seleccionada')};$('tipBBtn').onclick=()=>{S.tip='B';$('tipBBtn').classList.add('primary');$('tipABtn').classList.remove('primary');toast('Punta B seleccionada')};
-$('touchBtn').onclick=()=>{if(!S.H){toast('Calibra la pantalla primero');return}S.touch=!S.touch;$('touchBtn').textContent=S.touch?'Desactivar puntero':'Activar puntero';toast(S.touch?'🟢 Puntero activo':'Puntero detenido')};
-const guide=[['🪄','Bienvenido','Vamos a configurar Gesture Wand paso a paso.'],['📷','Activa la cámara','Activa la cámara y coloca el teléfono estable.'],['🟢','Captura el fondo','Retira el objeto y captura el fondo.'],['🎯','Aprende el objeto','Muestra el objeto completo y pulsa Aprender objeto.'],['📡','Activa sensores','Activa acelerómetro y giroscopio cuando estén disponibles.'],['🎯','Calibra la pantalla','Lleva la punta al círculo, mantenla quieta y pulsa CAPTURAR PUNTO.'],['🟢','Prueba el puntero','Activa el puntero y recorre la pantalla.'],['💾','Guarda','Guarda el perfil y usa ☰ para volver al menú.']];let gi=0;
-function renderGuide(){const g=guide[gi];$('guideIcon').textContent=g[0];$('guideTitle').textContent=g[1];$('guideText').textContent=g[2];$('guideProgress').style.width=((gi+1)/guide.length*100)+'%';$('guideNext').textContent=gi===guide.length-1?'Finalizar':'Siguiente'}
-$('guideBtn').onclick=()=>{$('guide').classList.add('show');gi=0;renderGuide()};$('guideSkip').onclick=()=>$('guide').classList.remove('show');$('guideNext').onclick=()=>{if(gi<guide.length-1){gi++;renderGuide()}else{$('guide').classList.remove('show');toast('Tutorial completado')}};
-function invalidateGeometry(){if(!S.calGeometry||!S.H)return;const a=Math.abs(stage.clientWidth-S.calGeometry.w)/S.calGeometry.w,b=Math.abs(stage.clientHeight-S.calGeometry.h)/S.calGeometry.h;if(a>.08||b>.08){S.H=null;$('calStatus').textContent='Calibración: requiere recalibrar'}}
-function updateDiag(d){const tip=d?.tip||S.filtered,t=S.cal?S.calTarget:null,dd=tip&&t?Math.round(dist(tip,t)):'—';$('diag').innerHTML='Cámara: <b class="'+(video.readyState>=2?'ok':'bad')+'">'+(video.readyState>=2?'activa':'apagada')+'</b><br>Punta: <b class="'+(tip?'ok':'bad')+'">'+(tip?'detectada':'no detectada')+'</b><br>X/Y: <b>'+(tip?Math.round(tip.x)+' / '+Math.round(tip.y):'—')+'</b><br>Objetivo: <b>'+(t?Math.round(t.x)+' / '+Math.round(t.y):'—')+'</b><br>Distancia: <b>'+(dd==='—'?'—':dd+' px')+'</b><br>Estabilidad: <b>'+S.history.length+' muestras / '+S.stable+' frames</b>';if(S.cal)$('calHint').textContent=tip?(dd<=75?(S.stable>=2?'🟢 LISTO: pulsa CAPTURAR PUNTO':'🟡 Mantén quieta la punta'):'🔴 Acerca la punta al objetivo'):'🔴 Punta no detectada'}
-let prev=null,prevT=0;function loop(t){const d=detect();draw(d);updateDiag(d);if(d?.tip&&prev&&t-prevT>0){const dx=d.tip.x-prev.x,dy=d.tip.y-prev.y;if(Math.abs(dx)>65||Math.abs(dy)>65){let a=Math.abs(dx)>Math.abs(dy)?(dx>0?'RIGHT':'LEFT'):(dy>0?'DOWN':'UP');if($('action').value!=='NONE')a=$('action').value;if(window.GestureWandBridge?.perform)window.GestureWandBridge.perform(a)}}prev=d?.tip||prev;prevT=t;requestAnimationFrame(loop)}requestAnimationFrame(loop);
-$('resetBtn').onclick=()=>{if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null}video.srcObject=null;S.bg=null;S.learned=
+
+$('tipABtn').onclick=()=>{
+
+  S.tip='A';
+
+  $('tipABtn')
+    .classList
+    .add('primary');
+
+  $('tipBBtn')
+    .classList
+    .remove('primary');
+
+  S.history=[];
+  S.filtered=null;
+  S.stable=0;
+
+  toast(
+    '🎯 Punta A seleccionada'
+  );
+};
+
+$('tipBBtn').onclick=()=>{
+
+  S.tip='B';
+
+  $('tipBBtn')
+    .classList
+    .add('primary');
+
+  $('tipABtn')
+    .classList
+    .remove('primary');
+
+  S.history=[];
+  S.filtered=null;
+  S.stable=0;
+
+  toast(
+    '🎯 Punta B seleccionada'
+  );
+};
+
+$('touchBtn').onclick=()=>{
+
+  if(!S.H){
+
+    toast(
+      'Primero calibra la pantalla'
+    );
+
+    return;
+  }
+
+  S.touch=!S.touch;
+
+  $('touchBtn').textContent=
+    S.touch
+      ? 'Desactivar puntero'
+      : 'Activar puntero';
+
+  toast(
+    S.touch
+      ? '🟢 Puntero activo'
+      : 'Puntero detenido'
+  );
+};
+
+const guide=[
+
+  [
+    '🪄',
+    'Bienvenido',
+    'Vamos a configurar Gesture Wand paso a paso. El sistema comprobará cada etapa.'
+  ],
+
+  [
+    '📷',
+    'Activa la cámara',
+    'Activa la cámara y coloca el teléfono estable, con buena iluminación.'
+  ],
+
+  [
+    '🟢',
+    'Captura el fondo',
+    'Retira el objeto y pulsa Capturar fondo. Esto permite separar el objeto del entorno.'
+  ],
+
+  [
+    '🎯',
+    'Aprende el objeto',
+    'Muestra el objeto completo y pulsa Aprender objeto. Después selecciona Punta A o Punta B.'
+  ],
+
+  [
+    '📡',
+    'Activa sensores',
+    'Activa acelerómetro y giroscopio cuando estén disponibles en tu teléfono.'
+  ],
+
+  [
+    '🎯',
+    'Calibra la pantalla',
+    'Lleva la punta al círculo, mantenla quieta y pulsa CAPTURAR PUNTO. Repite hasta terminar.'
+  ],
+
+  [
+    '🟢',
+    'Prueba el puntero',
+    'Cuando termine la calibración, activa el puntero y mueve la punta por la pantalla.'
+  ],
+
+  [
+    '💾',
+    'Guarda tu configuración',
+    'Pulsa Guardar perfil. Puedes cerrar el panel y volver a abrirlo con el botón ☰.'
+  ]
+
+];
+
+let guideIndex=0;
+
+function renderGuide(){
+
+  const item=
+    guide[guideIndex];
+
+  $('guideIcon').textContent=
+    item[0];
+
+  $('guideTitle').textContent=
+    item[1];
+
+  $('guideText').textContent=
+    item[2];
+
+  $('guideProgress').style.width=
+    (
+      (guideIndex+1)/
+      guide.length*
+      100
+    )+'%';
+
+  $('guideNext').textContent=
+    guideIndex===
+    guide.length-1
+      ? 'Finalizar'
+      : 'Siguiente';
+}
+
+$('guideBtn').onclick=()=>{
+
+  guideIndex=0;
+
+  renderGuide();
+
+  $('guide')
+    .classList
+    .add('show');
+};
+
+$('guideSkip').onclick=()=>{
+
+  $('guide
