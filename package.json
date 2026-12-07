@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "cap:sync": "cap sync android",
     "cap:open": "cap open android",
-    "android:add": "cap add android"
+    "android:add": "cap add android",
+    "test": "node --test"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
