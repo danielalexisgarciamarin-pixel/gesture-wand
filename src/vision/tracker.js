@@ -80,9 +80,11 @@ export function findBestComponent(maskResult, options = {}) {
       if (projection < minProjection) { minProjection = projection; minPoint = [x, y]; }
       if (projection > maxProjection) { maxProjection = projection; maxPoint = [x, y]; }
     }
-    const major = maxProjection - minProjection;
-    const minor = Math.max(1, Math.sqrt(Math.max(0, xx + yy - major * major * tail / 12) / tail) * 2);
-    const aspect = major / Math.max(1, minor);
+    const trace = xx + yy;
+    const discriminant = Math.sqrt(Math.max(0, (xx - yy) * (xx - yy) + 4 * xy * xy));
+    const majorVariance = Math.max(1, (trace + discriminant) / 2);
+    const minorVariance = Math.max(1, (trace - discriminant) / 2);
+    const aspect = Math.sqrt(majorVariance / minorVariance);
     if (aspect < (options.minAspect ?? 2.0)) continue;
     const candidate = {
       area: tail, center: { x: cx / width, y: cy / height },
