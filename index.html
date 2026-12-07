@@ -589,7 +589,7 @@ select{
 
     <div class="brand">
       <strong>GESTURE WAND</strong>
-      <span>V5.2 · OBJECT CONTROL SYSTEM</span>
+      <span>V6.0 · CAMERA VISION TRACKER</span>
     </div>
 
     <button class="iconBtn" id="fullscreenBtn" aria-label="Pantalla completa">⛶</button>
@@ -619,7 +619,7 @@ select{
 
         <button class="btn" id="backgroundBtn">
           Capturar fondo
-          <small>Mejora detección</small>
+          <small>Sin la varita en escena</small>
         </button>
       </div>
     </div>
@@ -629,7 +629,7 @@ select{
 
       <button class="btn primary" id="learnBtn">
         Aprender objeto
-        <small>Reconoce la forma del objeto</small>
+        <small>Verifica una forma alargada en cámara</small>
       </button>
 
       <div class="row">
@@ -890,7 +890,8 @@ select{
 
 </div>
 
-<script>
+<script type="module">
+import { trackForeground } from "/src/vision/tracker.js";
 "use strict";
 
 /* =========================================================
@@ -898,8 +899,8 @@ select{
    Sistema completo en un solo index.html
    ========================================================= */
 
-const VERSION = "5.2.0";
-const STORAGE_KEY = "gesture_wand_profile_v52";
+const VERSION = "6.0.0";
+const STORAGE_KEY = "gesture_wand_profile_v60";
 
 /* ---------------------------------------------------------
    ELEMENTOS
@@ -938,6 +939,9 @@ let pointerActive = false;
 let sensorsActive = false;
 
 let backgroundImage = null;
+let visionFrameCanvas = null;
+let visionFrameContext = null;
+let lastVisionStatus = "";
 
 let objectModel = {
   learned:false,
@@ -1329,38 +1333,46 @@ resizeCanvas();
    CAPTURA DE FONDO
    --------------------------------------------------------- */
 
-function captureBackground(){
+function readVisionFrame(){
+  if(!cameraActive || !video.videoWidth || !video.videoHeight) return null;
+  const width = 160;
+  const height = Math.max(90, Math.round(width * video.videoHeight / video.videoWidth));
+  if(!visionFrameCanvas){
+    visionFrameCanvas = document.createElement("canvas");
+    visionFrameContext = visionFrameCanvas.getContext("2d", {willReadFrequently:true});
+  }
+  if(visionFrameCanvas.width !== width || visionFrameCanvas.height !== height){
+    visionFrameCanvas.width = width;
+    visionFrameCanvas.height = height;
+  }
+  visionFrameContext.save();
+  visionFrameContext.translate(width, 0);
+  visionFrameContext.scale(-1, 1);
+  visionFrameContext.drawImage(video, 0, 0, width, height);
+  visionFrameContext.restore();
+  const pixels = visionFrameContext.getImageData(0, 0, width, height);
+  return {width, height, data:pixels.data};
+}
 
+function captureBackground(){
   if(!cameraActive){
     toast("Activa primero la cámara");
     return;
   }
-
-  const c =
-    document.createElement("canvas");
-
-  c.width =
-    video.videoWidth || 640;
-
-  c.height =
-    video.videoHeight || 480;
-
-  const cctx =
-    c.getContext("2d");
-
-  cctx.drawImage(
-    video,
-    0,
-    0,
-    c.width,
-    c.height
-  );
-
-  backgroundImage = c;
-
-  toast("Fondo capturado");
-
-  setStatus("Fondo de referencia activo");
+  const frame = readVisionFrame();
+  if(!frame){
+    toast("No se pudo leer la imagen de la cámara");
+    return;
+  }
+  backgroundImage = frame;
+  objectModel.learned = false;
+  tipA = null;
+  tipB = null;
+  smoothedTip = null;
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  saveLocal();
+  setStatus("Fondo capturado · coloca la varita en cámara");
+  toast("Fondo de referencia capturado");
 }
 
 $("backgroundBtn").addEventListener(
@@ -1373,46 +1385,33 @@ $("backgroundBtn").addEventListener(
    --------------------------------------------------------- */
 
 function learnObject(){
-
   if(!cameraActive){
     toast("Activa primero la cámara");
     return;
   }
-
-  objectModel.learned = true;
-
-  objectModel.centerX = .5;
-  objectModel.centerY = .5;
-
-  objectModel.width = .28;
-  objectModel.height = .62;
-
-  objectModel.aspect =
-    objectModel.width /
-    objectModel.height;
-
-  objectModel.samples = [];
-
-  for(let i=0;i<12;i++){
-
-    objectModel.samples.push({
-      x:.5 + (Math.random()-.5)*.05,
-      y:.5 + (Math.random()-.5)*.05
-    });
-
+  if(!backgroundImage){
+    toast("Primero captura el fondo sin la varita");
+    return;
   }
-
+  const detected = detectObject();
+  if(!detected){
+    toast("No detecto una varita alargada. Mejora el contraste y prueba otra vez.", 3200);
+    setStatus("Aprendizaje no validado · objeto no detectado");
+    return;
+  }
+  objectModel.learned = true;
+  objectModel.centerX = detected.center.x;
+  objectModel.centerY = detected.center.y;
+  objectModel.width = detected.width;
+  objectModel.height = detected.height;
+  objectModel.aspect = detected.aspect;
+  objectModel.samples = [{x:detected.center.x,y:detected.center.y,confidence:detected.confidence}];
+  tipA = detected.tips.A;
+  tipB = detected.tips.B;
   saveLocal();
-
   updateUI();
-
-  setStatus(
-    "Objeto aprendido · busca Punta A"
-  );
-
-  toast(
-    "Objeto aprendido. Selecciona Punta A."
-  );
+  setStatus("Varita detectada · confianza " + Math.round(detected.confidence * 100) + "%");
+  toast("Objeto verificado. Selecciona Punta A o B.");
 }
 
 $("learnBtn").addEventListener(
@@ -1467,145 +1466,23 @@ $("tipBBtn").addEventListener(
    --------------------------------------------------------- */
 
 function detectObject(){
-
-  if(!cameraActive ||
-     !video.videoWidth ||
-     !video.videoHeight){
-
-    return null;
-  }
-
-  const vw = video.videoWidth;
-  const vh = video.videoHeight;
-
-  const sampleW = 160;
-  const sampleH =
-    Math.max(
-      90,
-      Math.round(sampleW*vh/vw)
-    );
-
-  const off =
-    detectObject.canvas ||
-    (detectObject.canvas =
-      document.createElement("canvas"));
-
-  off.width = sampleW;
-  off.height = sampleH;
-
-  const octx =
-    off.getContext("2d",{willReadFrequently:true});
-
-  octx.save();
-
-  octx.translate(sampleW,0);
-  octx.scale(-1,1);
-
-  octx.drawImage(
-    video,
-    0,
-    0,
-    sampleW,
-    sampleH
-  );
-
-  octx.restore();
-
-  const image =
-    octx.getImageData(
-      0,
-      0,
-      sampleW,
-      sampleH
-    );
-
-  const data = image.data;
-
-  let minX=sampleW;
-  let minY=sampleH;
-  let maxX=0;
-  let maxY=0;
-
-  let count=0;
-
-  for(let y=1;y<sampleH-1;y++){
-
-    for(let x=1;x<sampleW-1;x++){
-
-      const i=(y*sampleW+x)*4;
-
-      const r=data[i];
-      const g=data[i+1];
-      const b=data[i+2];
-
-      const brightness =
-        (r+g+b)/3;
-
-      const edge =
-        Math.abs(
-          brightness -
-          (
-            (
-              data[((y)*sampleW+x-1)*4]+
-              data[((y)*sampleW+x-1)*4+1]+
-              data[((y)*sampleW+x-1)*4+2]
-            )/3
-          )
-        );
-
-      if(edge>35){
-
-        minX=Math.min(minX,x);
-        maxX=Math.max(maxX,x);
-        minY=Math.min(minY,y);
-        maxY=Math.max(maxY,y);
-
-        count++;
-
-      }
-    }
-  }
-
-  if(count<20){
-    return null;
-  }
-
-  const width =
-    maxX-minX;
-
-  const height =
-    maxY-minY;
-
-  if(width<8 || height<8){
-    return null;
-  }
-
-  const cx =
-    (minX+maxX)/(2*sampleW);
-
-  const cy =
-    (minY+maxY)/(2*sampleH);
-
-  const wn =
-    width/sampleW;
-
-  const hn =
-    height/sampleH;
-
+  if(!cameraActive || !backgroundImage) return null;
+  const frame = readVisionFrame();
+  if(!frame) return null;
+  const result = trackForeground(frame, backgroundImage, {
+    threshold: 28,
+    minArea: 24,
+    minAspect: 2.0
+  });
+  if(!result.detected || result.confidence < 0.12) return null;
   return {
-    center:{
-      x:cx,
-      y:cy
-    },
-    width:wn,
-    height:hn,
-    aspect:wn/hn,
-    confidence:
-      clamp(
-        count/(sampleW*sampleH*.08),
-        0,
-        1
-      )
+    center: result.center,
+    width: result.bounds.width,
+    height: result.bounds.height,
+    aspect: result.aspect,
+    confidence: result.confidence,
+    tips: result.tips,
+    bounds: result.bounds
   };
 }
 
@@ -1613,58 +1490,7 @@ function detectObject(){
    ESTIMACIÓN DE PUNTAS
    --------------------------------------------------------- */
 
-function estimateTips(obj){
 
-  if(!obj){
-    return null;
-  }
-
-  const cx=obj.center.x;
-  const cy=obj.center.y;
-
-  const w=obj.width;
-  const h=obj.height;
-
-  /*
-   Se asume inicialmente un objeto alargado.
-   Los extremos A/B se generan sobre el eje principal.
-  */
-
-  if(h>=w){
-
-    const half =
-      Math.min(.48,h/2);
-
-    return {
-      A:{
-        x:cx,
-        y:clamp(cy-half,.02,.98)
-      },
-
-      B:{
-        x:cx,
-        y:clamp(cy+half,.02,.98)
-      }
-    };
-
-  }else{
-
-    const half =
-      Math.min(.48,w/2);
-
-    return {
-      A:{
-        x:clamp(cx-half,.02,.98),
-        y:cy
-      },
-
-      B:{
-        x:clamp(cx+half,.02,.98),
-        y:cy
-      }
-    };
-  }
-}
 
 /* ---------------------------------------------------------
    PROCESAMIENTO
@@ -1686,8 +1512,7 @@ function processingLoop(){
 
     if(objectModel.learned){
 
-      const tips =
-        estimateTips(obj);
+      const tips = obj.tips;
 
       if(tips){
 
@@ -1786,21 +1611,10 @@ function drawDetection(obj){
 
   if(!obj) return;
 
-  const x =
-    obj.center.x*
-    window.innerWidth;
-
-  const y =
-    obj.center.y*
-    window.innerHeight;
-
-  const w =
-    obj.width*
-    window.innerWidth;
-
-  const h =
-    obj.height*
-    window.innerHeight;
+  const x = obj.center.x * window.innerWidth;
+  const y = obj.center.y * window.innerHeight;
+  const w = obj.width * window.innerWidth;
+  const h = obj.height * window.innerHeight;
 
   ctx.save();
 
@@ -1828,6 +1642,12 @@ function drawDetection(obj){
   ctx.lineTo(x+w/2,y);
   ctx.stroke();
 
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = "rgba(94,231,255,.95)";
+  ctx.font = "12px system-ui";
+  ctx.fillText("V6 · " + Math.round((obj.confidence || 0) * 100) + "%", x + 8, y - h/2 - 8);
   ctx.restore();
 
   drawTip(
