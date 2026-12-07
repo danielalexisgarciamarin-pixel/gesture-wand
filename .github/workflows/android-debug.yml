@@ -28,6 +28,8 @@ jobs:
         uses: android-actions/setup-android@v3
       - name: Install dependencies
         run: npm install
+      - name: Test vision engine
+        run: npm test
       - name: Build web assets
         run: npm run build
       - name: Generate native Android project
