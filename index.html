@@ -942,6 +942,7 @@ let backgroundImage = null;
 let visionFrameCanvas = null;
 let visionFrameContext = null;
 let lastVisionStatus = "";
+let trackingDetected = false;
 
 let objectModel = {
   learned:false,
@@ -1482,6 +1483,7 @@ function detectObject(){
     aspect: result.aspect,
     confidence: result.confidence,
     tips: result.tips,
+    axis: result.axis,
     bounds: result.bounds
   };
 }
@@ -1508,9 +1510,12 @@ function processingLoop(){
   const obj =
     detectObject();
 
-  if(obj){
-
-    if(objectModel.learned){
+  if(obj && objectModel.learned){
+    trackingDetected = true;
+    if(!calibration.active && lastVisionStatus !== "detected"){
+      setStatus("Varita detectada · confianza " + Math.round(obj.confidence * 100) + "%");
+      lastVisionStatus = "detected";
+    }
 
       const tips = obj.tips;
 
@@ -1589,6 +1594,19 @@ function processingLoop(){
           }
         }
       }
+  }else{
+    if(trackingDetected){
+      tipA = null;
+      tipB = null;
+      currentRawPoint = null;
+      smoothedTip = null;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      pointer.style.display = "none";
+      trackingDetected = false;
+    }
+    if(objectModel.learned && !calibration.active && lastVisionStatus !== "lost"){
+      setStatus("Varita no detectada · revisa fondo, luz y encuadre");
+      lastVisionStatus = "lost";
     }
   }
 
@@ -1638,8 +1656,10 @@ function drawDetection(obj){
     "rgba(94,231,255,.3)";
 
   ctx.beginPath();
-  ctx.moveTo(x-w/2,y);
-  ctx.lineTo(x+w/2,y);
+  const axis = obj.axis || {x:1,y:0};
+  const halfAxis = Math.max(w,h) * 0.55;
+  ctx.moveTo(x - axis.x * halfAxis, y - axis.y * halfAxis);
+  ctx.lineTo(x + axis.x * halfAxis, y + axis.y * halfAxis);
   ctx.stroke();
 
   ctx.restore();
