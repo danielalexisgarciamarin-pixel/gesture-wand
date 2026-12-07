@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05070d">
-<title>Gesture Wand V5.2</title>
+<title>Gesture Wand V6.0</title>
 
 <style>
 :root{
@@ -891,7 +891,7 @@ select{
 </div>
 
 <script type="module">
-import { trackForeground } from "/src/vision/tracker.js";
+import { trackForeground } from "./src/vision/tracker.js";
 "use strict";
 
 /* =========================================================
@@ -1366,6 +1366,8 @@ function captureBackground(){
     return;
   }
   backgroundImage = frame;
+  trackingDetected = false;
+  lastVisionStatus = "";
   objectModel.learned = false;
   tipA = null;
   tipB = null;
@@ -1400,6 +1402,8 @@ function learnObject(){
     setStatus("Aprendizaje no validado · objeto no detectado");
     return;
   }
+  trackingDetected = true;
+  lastVisionStatus = "detected";
   objectModel.learned = true;
   objectModel.centerX = detected.center.x;
   objectModel.centerY = detected.center.y;
@@ -1487,12 +1491,6 @@ function detectObject(){
     bounds: result.bounds
   };
 }
-
-/* ---------------------------------------------------------
-   ESTIMACIÓN DE PUNTAS
-   --------------------------------------------------------- */
-
-
 
 /* ---------------------------------------------------------
    PROCESAMIENTO
