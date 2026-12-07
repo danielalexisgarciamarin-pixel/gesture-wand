@@ -9,11 +9,12 @@ Gesture Wand is a camera-assisted pointer prototype designed to track a physical
 
 ## V6 development status
 
-The current V6 branch includes a technical implementation plan, a Vite build setup, a Capacitor Android configuration, and a GitHub Actions web-build workflow. The current user interface is still the V5.2 prototype while the V6 tracking and calibration engine is developed and tested.
+The V6 branch now connects a foreground-shape tracker to the live camera pipeline. It captures a clean background frame, segments foreground changes, finds elongated connected components, estimates the object's two axis endpoints, and draws a confidence overlay. The UI is still based on the V5.2 interface; calibration validation and reliable physical-tip identification remain under development. The tracker has automated unit tests and web/Android build workflows, but a successful Actions run and on-device validation have not yet been confirmed.
 
 See:
 - [V6 implementation plan](docs/V6_IMPLEMENTATION_PLAN.md)
 - [Android bootstrap guide](docs/ANDROID_BOOTSTRAP.md)
+- [Android phone visual test](docs/PHONE_VISION_TEST.md)
 
 ## Local development
 
