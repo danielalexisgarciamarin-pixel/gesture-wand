@@ -1,0 +1,33 @@
+name: Gesture Wand V6 web build
+
+on:
+  push:
+    branches:
+      - main
+      - release/android-v6
+  pull_request:
+    branches:
+      - main
+      - release/android-v6
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build web app
+        run: npm run build
+      - name: Verify output
+        run: test -s dist/index.html
