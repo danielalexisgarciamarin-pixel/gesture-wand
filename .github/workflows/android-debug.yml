@@ -37,8 +37,29 @@ jobs:
         run: npm run build
       - name: Generate native Android project
         run: npx cap add android
+      - name: Declare Android camera permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.CAMERA" />'
+          if "android.permission.CAMERA" not in source:
+              source = source.replace(
+                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
+                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\\n' + permission,
+                  1
+              )
+              manifest.write_text(source)
+          if "android.permission.CAMERA" not in manifest.read_text():
+              raise SystemExit("Camera permission was not added to AndroidManifest.xml")
+          print(manifest.read_text())
+          PY
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Verify merged manifest declares camera
+        run: |
+          grep -R "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml
       - name: Build debug APK
         run: |
           cd android
