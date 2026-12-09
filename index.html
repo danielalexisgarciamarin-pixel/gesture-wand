@@ -7,6 +7,12 @@
 <title>Gesture Wand V6.0</title>
 
 <style>
+#pointer.gwV7Hover{border-color:#55f39b;box-shadow:0 0 0 9px rgba(85,243,155,.18),0 0 28px rgba(85,243,155,.9)}
+#gwV7Targets{position:absolute;right:12px;bottom:118px;z-index:16;display:flex;flex-direction:column;gap:7px;width:138px}
+.gwV7Target{min-height:42px;padding:8px 10px;border-radius:13px;background:rgba(10,14,25,.88);border:1px solid rgba(94,231,255,.45);color:#f5f7ff;font-size:11px;text-align:center;backdrop-filter:blur(12px)}
+#gwV7Progress{height:4px;width:0;background:#55f39b;border-radius:4px;transition:width .05s linear}
+#gwV7ProgressTrack{height:4px;background:rgba(255,255,255,.14);border-radius:4px;margin-top:7px;overflow:hidden}
+@media(max-width:500px){#gwV7Targets{bottom:155px;right:10px;width:116px}.gwV7Target{font-size:10px;min-height:38px;padding:6px}}
 :root{
   --bg:#05070d;
   --panel:rgba(10,14,25,.92);
@@ -598,6 +604,11 @@ select{
   <div id="status">Sistema preparado</div>
 
   <div id="pointer"></div>
+  <div id="gwV7Targets" aria-label="Objetivos de prueba de selección">
+    <button class="gwV7Target" data-gw-clickable="true" data-gw-label="Mostrar acción" id="gwTargetShow">Mostrar acción</button>
+    <button class="gwV7Target" data-gw-clickable="true" data-gw-label="Siguiente" id="gwTargetNext">Siguiente</button>
+    <button class="gwV7Target" data-gw-clickable="true" data-gw-label="Anterior" id="gwTargetPrevious">Anterior</button>
+  </div>
   <div id="tipA"></div>
   <div id="tipB"></div>
 
@@ -709,7 +720,19 @@ select{
     </div>
 
     <div class="section">
-      <div class="sectionTitle">Perfil</div>
+      <div class="section">
+      <div class="sectionTitle">V7 · Selección dentro de la app</div>
+      <button class="btn primary" id="gwV7Arm">Activar selección</button>
+      <div class="row">
+        <div><label>Método de clic</label><select id="gwV7Mode"><option value="both">Ambos métodos</option><option value="gesture">Solo gesto</option><option value="dwell">Solo permanencia</option></select></div>
+        <div><label>Permanencia</label><select id="gwV7Dwell"><option value="650">650 ms</option><option value="900" selected>900 ms</option><option value="1200">1200 ms</option><option value="1500">1500 ms</option></select></div>
+      </div>
+      <div id="gwV7State" style="font-size:11px;color:var(--muted);margin-top:8px">Selección pausada</div>
+      <div id="gwV7ProgressTrack"><div id="gwV7Progress"></div></div>
+      <p style="font-size:10px;color:var(--muted);line-height:1.4">Solo activa objetivos marcados para Gesture Wand. Pausa la selección antes de usar controles normales.</p>
+    </div>
+
+    <div class="sectionTitle">Perfil</div>
 
       <div class="row">
         <div>
@@ -892,6 +915,7 @@ select{
 
 <script type="module">
 import { trackForeground } from "./src/vision/tracker.js";
+import { createInteractionController } from "./src/interaction/controller.js";
 "use strict";
 
 /* =========================================================
@@ -918,6 +942,7 @@ const closeMenu = $("closeMenu");
 
 const statusEl = $("status");
 const toastEl = $("toast");
+const v7Interaction = createInteractionController();
 
 const pointer = $("pointer");
 const tipAEl = $("tipA");
@@ -1573,6 +1598,7 @@ function processingLoop(){
 
             currentScreenPoint =
               screen;
+            window.dispatchEvent(new CustomEvent("gesturewand:pointer",{detail:{x:screen.x,y:screen.y,confidence:obj.confidence}}));
 
             movePointer(screen);
 
@@ -1600,6 +1626,7 @@ function processingLoop(){
       smoothedTip = null;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       pointer.style.display = "none";
+      window.dispatchEvent(new CustomEvent("gesturewand:tracking-lost"));
       trackingDetected = false;
     }
     if(objectModel.learned && !calibration.active && lastVisionStatus !== "lost"){
@@ -2508,6 +2535,10 @@ $("previousAction").addEventListener(
     window.GestureWandBridge.previous();
   }
 );
+
+$("gwTargetShow").addEventListener("click",()=>window.GestureWandBridge.showAction());
+$("gwTargetNext").addEventListener("click",()=>window.GestureWandBridge.next());
+$("gwTargetPrevious").addEventListener("click",()=>window.GestureWandBridge.previous());
 
 $("restartPointer").addEventListener(
   "click",
