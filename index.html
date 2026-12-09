@@ -7,6 +7,8 @@
 <title>Gesture Wand V6.0</title>
 
 <style>
+#gwCalibrateQuick{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:25;padding:12px 20px;border-radius:999px;background:linear-gradient(120deg,#5ee7ff,#8b7cff);color:#07101b;font-weight:850;box-shadow:0 10px 35px rgba(94,231,255,.28)}
+#gwCalFlow{position:absolute;inset:0;z-index:75;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(2,5,13,.68);backdrop-filter:blur(12px)}#gwCalFlow.show{display:flex}.gwCalCard{width:min(430px,100%);padding:22px;border:1px solid rgba(94,231,255,.32);border-radius:26px;background:linear-gradient(150deg,rgba(18,28,49,.97),rgba(7,11,22,.97));box-shadow:0 24px 80px rgba(0,0,0,.55)}.gwCalEyebrow{font-size:10px;letter-spacing:.18em;color:#5ee7ff;font-weight:800}.gwCalTitle{font-size:23px;font-weight:850;margin:8px 0}.gwCalCopy{color:#b7c3d9;font-size:13px;line-height:1.5;min-height:40px}#gwCalProgressTrack{height:7px;background:rgba(255,255,255,.1);border-radius:8px;overflow:hidden;margin:17px 0 8px}#gwCalProgress{height:100%;width:0;background:linear-gradient(90deg,#5ee7ff,#55f39b);transition:width .25s}#gwCalCounter{font-size:11px;color:#9eabc2}.gwCalActions{display:flex;gap:9px;margin-top:15px}.gwCalActions button{flex:1}#gwCalFlow .gwCalPrimary{background:linear-gradient(120deg,#5ee7ff,#8b7cff);color:#07101b;font-weight:800}
 #pointer.gwV7Hover{border-color:#55f39b;box-shadow:0 0 0 9px rgba(85,243,155,.18),0 0 28px rgba(85,243,155,.9)}
 #gwV7Targets{position:absolute;right:12px;bottom:118px;z-index:16;display:flex;flex-direction:column;gap:7px;width:138px}
 .gwV7Target{min-height:42px;padding:8px 10px;border-radius:13px;background:rgba(10,14,25,.88);border:1px solid rgba(94,231,255,.45);color:#f5f7ff;font-size:11px;text-align:center;backdrop-filter:blur(12px)}
@@ -602,6 +604,8 @@ select{
   </div>
 
   <div id="status">Sistema preparado</div>
+  <button id="gwCalibrateQuick">✦ CALIBRACIÓN GUIADA</button>
+  <div id="gwCalFlow" role="dialog" aria-modal="true"><div class="gwCalCard"><div class="gwCalEyebrow">GESTURE WAND · CALIBRACIÓN INTELIGENTE</div><div class="gwCalTitle" id="gwCalTitle">Vamos a calibrar</div><div class="gwCalCopy" id="gwCalCopy">Sigue el objetivo luminoso con la punta de tu varita. Manténla quieta un instante; capturaremos cada punto automáticamente.</div><div id="gwCalProgressTrack"><div id="gwCalProgress"></div></div><div id="gwCalCounter">Preparando · 0%</div><div class="gwCalActions"><button class="btn" id="gwCalCancel">Cancelar</button><button class="btn gwCalPrimary" id="gwCalBegin">Comenzar</button></div></div></div>
 
   <div id="pointer"></div>
   <div id="gwV7Targets" aria-label="Objetivos de prueba de selección">
@@ -661,7 +665,7 @@ select{
 
       <button class="btn primary" id="calibrationBtn">
         Calibrar pantalla
-        <small>5 / 9 / 13 puntos · captura manual</small>
+        <small>Flujo guiado automático · 5 / 9 / 13 puntos</small>
       </button>
 
       <div class="row">
@@ -993,7 +997,10 @@ let calibration = {
   index:0,
   samples:[],
   matrix:null,
-  targets:[]
+  targets:[],
+  stableSince:0,
+  stablePoint:null,
+  autoCapture:false
 };
 
 let sensors = {
@@ -1585,6 +1592,7 @@ function processingLoop(){
 
           currentRawPoint =
             {...smoothedTip};
+          if(calibration.active)processGuidedCalibration(currentRawPoint,obj.confidence);
 
           drawDetection(obj);
 
@@ -1879,16 +1887,18 @@ function startCalibration(){
   calibrationLabel.style.display="block";
   calibrationCapture.classList.add("show");
 
-  showCalibrationPoint();
+  calibration.stableSince=0; calibration.stablePoint=null; calibration.autoCapture=true;
+  $("gwCalFlow").classList.add("show"); $("gwCalTitle").textContent="Sigue el objetivo";
+  $("gwCalCopy").textContent="Coloca la punta sobre el círculo luminoso y mantenla estable. El punto se registra solo; después el objetivo avanzará automáticamente.";
+  $("gwCalBegin").textContent="Entendido"; $("gwCalBegin").onclick=()=>{$("gwCalFlow").classList.remove("show");};
+  showCalibrationPoint(); updateCalibrationProgress();
 
   setStatus(
     "Calibración · punto 1 de "+
     calibration.total
   );
 
-  toast(
-    "Lleva la punta al objetivo y captura"
-  );
+  toast("Calibración guiada iniciada · captura automática");
 }
 
 function showCalibrationPoint(){
@@ -1946,6 +1956,7 @@ function captureCalibrationPoint(){
   });
 
   calibration.index++;
+  calibration.stableSince=0; calibration.stablePoint=null; updateCalibrationProgress();
 
   if(
     calibration.index>=
@@ -1966,7 +1977,7 @@ function captureCalibrationPoint(){
     calibration.total
   );
 
-  toast("Punto capturado");
+  toast("Punto "+calibration.index+" registrado");
 }
 
 $("calibrationBtn").addEventListener(
@@ -1978,6 +1989,8 @@ calibrationCapture.addEventListener(
   "click",
   captureCalibrationPoint
 );
+$("gwCalibrateQuick").addEventListener("click",startCalibration);
+$("gwCalCancel").addEventListener("click",()=>{calibration.active=false;calibration.autoCapture=false;calibration.stableSince=0;calibrationPointEl.style.display="none";calibrationLabel.style.display="none";calibrationCapture.classList.remove("show");$("gwCalFlow").classList.remove("show");setStatus("Calibración cancelada");toast("Calibración cancelada");});
 
 /* ---------------------------------------------------------
    MATRIZ / TRANSFORMACIÓN DE CALIBRACIÓN
@@ -2129,6 +2142,19 @@ function fitAffine(samples){
   };
 }
 
+function updateCalibrationProgress(){
+  const pct=calibration.total?Math.round(calibration.index/calibration.total*100):0;
+  $("gwCalProgress").style.width=pct+"%"; $("gwCalCounter").textContent="Punto "+Math.min(calibration.index+1,calibration.total)+" de "+calibration.total+" · "+pct+"%";
+}
+function processGuidedCalibration(point,confidence=0){
+  if(!calibration.active||!calibration.autoCapture||!point||confidence<0.22){calibration.stableSince=0;calibration.stablePoint=null;return;}
+  const t=performance.now(),last=calibration.stablePoint,movement=last?Math.hypot(point.x-last.x,point.y-last.y):0;
+  if(!last||movement>0.009)calibration.stableSince=t; calibration.stablePoint={x:point.x,y:point.y};
+  const elapsed=calibration.stableSince?t-calibration.stableSince:0,hold=Math.min(1,elapsed/520);
+  $("gwCalProgress").style.width=Math.round(((calibration.index+hold)/calibration.total)*100)+"%";
+  $("gwCalCounter").textContent="Punto "+(calibration.index+1)+" de "+calibration.total+" · "+Math.round(hold*100)+"% estable";
+  if(elapsed>=520)captureCalibrationPoint();
+}
 function finishCalibration(){
 
   const matrix =
@@ -2152,7 +2178,7 @@ function finishCalibration(){
   }
 
   calibration.matrix=matrix;
-  calibration.active=false;
+  calibration.active=false; calibration.autoCapture=false; $("gwCalFlow").classList.remove("show"); $("gwCalProgress").style.width="100%";
 
   calibrationPointEl.style.display="none";
   calibrationLabel.style.display="none";
@@ -2762,7 +2788,7 @@ document.addEventListener(
     if(event.key==="Escape"){
 
       if(calibration.active){
-        calibration.active=false;
+        calibration.active=false; calibration.autoCapture=false; $("gwCalFlow").classList.remove("show");
 
         calibrationPointEl.style.display="none";
         calibrationLabel.style.display="none";
