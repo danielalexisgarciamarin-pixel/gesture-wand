@@ -60,6 +60,11 @@ jobs:
       - name: Verify merged manifest declares camera
         run: |
           grep -R "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml
+      - name: Restore persistent Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: gesture-wand-v6-debug-signing-key
       - name: Build debug APK
         run: |
           cd android
