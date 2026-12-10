@@ -1918,29 +1918,6 @@ function startCalibration(){
   toast("Calibración guiada iniciada · captura automática");
 }
 
-function showCalibrationPoint(){
-
-  const target =
-    calibration.targets[
-      calibration.index
-    ];
-
-  if(!target) return;
-
-  calibrationPointEl.style.left =
-    (target.x*100)+"%";
-
-  calibrationPointEl.style.top =
-    (target.y*100)+"%";
-
-  calibrationLabel.textContent =
-    "Punto "+
-    (calibration.index+1)+
-    " / "+
-    calibration.total+
-    " · coloca la punta exactamente aquí";
-}
-
 function allCalibrationTargets(){return calibration.phase==="validation"?calibration.validationTargets:calibration.targets;}
 function showCalibrationPoint(){const list=allCalibrationTargets(),target=list[calibration.index];if(!target)return;calibrationPointEl.style.left=(target.x*100)+"%";calibrationPointEl.style.top=(target.y*100)+"%";calibrationLabel.textContent=(calibration.phase==="validation"?"Validación":"Calibración")+" · punto "+(calibration.index+1)+" / "+list.length+" · alinea la punta";$("gwCalTitle").textContent=calibration.phase==="validation"?"Comprobando precisión":"Sigue el objetivo";$("gwCalCopy").textContent=calibration.phase==="validation"?"Este punto no participa en el ajuste. Alinea el puntero proyectado con el objetivo para comprobar la precisión.":"Lleva la punta al objetivo. Cuando el puntero esté alineado y estable, reuniremos varias muestras automáticamente.";updateCalibrationProgress();}
 function updateCalibrationProgress(){const train=calibration.targets.length,valid=calibration.validationTargets.length,total=train+valid,done=calibration.phase==="validation"?train+calibration.index:calibration.index,pct=total?Math.round(done/total*100):0;$("gwCalProgress").style.width=pct+"%";$("gwCalCounter").textContent=(calibration.phase==="validation"?"Validación ":"Calibración ")+Math.min(calibration.index+1,calibration.phase==="validation"?valid:train)+" de "+(calibration.phase==="validation"?valid:train)+" · "+pct+"%";}
