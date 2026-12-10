@@ -1,10 +1,11 @@
-name: Gesture Wand V6 web build
+name: Gesture Wand V7.1 calibration checks
 
 on:
   push:
     branches:
       - main
       - release/android-v6
+      - feature/v7.1-precision-calibration
   pull_request:
     branches:
       - main
