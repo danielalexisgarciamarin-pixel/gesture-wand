@@ -230,3 +230,14 @@ Cada nivel de distancia debe almacenar su propia transformación XY o un ajuste 
 - informar error medido por distancia antes de aprobar el perfil.
 
 **Estado:** se añaden primitivas matemáticas y pruebas automatizadas para perfil empírico/interpolación. La integración de la secuencia visual por distancia y su validación física en el Motorola siguen pendientes; esta ampliación no se considera probada en hardware.
+
+
+## 11. Laboratorio de interacción V7.1
+
+La pantalla de laboratorio permite validar objetivos de selección dentro de la app:
+- Abrir/cerrar el menú y ejecutar acciones de demostración.
+- Subir/bajar un volumen visual simulado (0–15), sin modificar el volumen Android.
+- Introducir dígitos 0–9, borrar y simular inicio/finalización de llamada sin telefonía real.
+- Todos los controles del laboratorio están marcados como objetivos seleccionables por el controlador V7 (clic por gesto y/o permanencia).
+
+La versión Android de prueba se genera en un workflow separado de esta rama. El APK debe verificarse en CI y en un dispositivo físico antes de considerarse listo. La compilación debug no está firmada para distribución de Play Store.
