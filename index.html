@@ -579,6 +579,26 @@ select{
     text-overflow:ellipsis;
   }
 }
+
+/* V7.1 · laboratorio de interacción en app */
+#gwLab{position:absolute;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(1,4,12,.82);backdrop-filter:blur(14px)}
+#gwLab.show{display:flex}
+.gwLabCard{width:min(560px,100%);max-height:92vh;overflow:auto;padding:18px;border:1px solid rgba(94,231,255,.3);border-radius:24px;background:linear-gradient(155deg,#121c31,#080d18);box-shadow:0 24px 80px rgba(0,0,0,.65)}
+.gwLabHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gwLabHead h2{font-size:19px;margin:0}
+.gwLabSub{font-size:11px;color:var(--muted);line-height:1.45;margin:8px 0 14px}
+.gwLabBlock{padding:12px;margin-top:10px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.035)}
+.gwLabBlock h3{font-size:12px;margin:0 0 10px;color:var(--accent);letter-spacing:.08em;text-transform:uppercase}
+.gwLabButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gwLabButtons button,.gwDialGrid button{min-height:48px;border-radius:13px;border:1px solid rgba(94,231,255,.24);background:rgba(94,231,255,.09);color:var(--text);font-weight:750}
+#gwVolumeValue{font-size:24px;font-weight:850;text-align:center;margin:8px}
+#gwDialDisplay{height:48px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line);font-size:20px;letter-spacing:.12em;text-align:center;overflow:hidden}
+.gwDialGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.gwDialGrid button{font-size:19px}
+.gwDialActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+#gwCallState{font-size:11px;color:var(--muted);min-height:18px;margin-top:9px;text-align:center}
+@media(max-width:380px){.gwLabCard{padding:12px}.gwLabButtons button,.gwDialGrid button{min-height:43px}}
+
 </style>
 </head>
 
@@ -801,6 +821,35 @@ select{
       <strong id="hudSensors">OFF</strong>
     </div>
     <div class="hudItem"><span>Distancia estimada</span><strong id="hudDistance">Sin calibrar</strong></div>
+  </div>
+
+
+  <div id="gwLab" role="dialog" aria-modal="true" aria-label="Laboratorio de interacción">
+    <div class="gwLabCard">
+      <div class="gwLabHead"><h2>Laboratorio de control</h2><button class="iconBtn" id="gwLabClose" aria-label="Cerrar laboratorio">×</button></div>
+      <p class="gwLabSub">Prueba los objetivos con la punta de Gesture Wand. Activa primero «Selección» y elige clic por gesto, permanencia o ambos. Todo ocurre dentro de esta pantalla de demostración.</p>
+      <div class="gwLabBlock"><h3>Botones y menús</h3><div class="gwLabButtons">
+        <button data-gw-clickable="true" data-gw-label="Abrir menú" id="gwLabOpenMenu">☰ Abrir menú</button>
+        <button data-gw-clickable="true" data-gw-label="Cerrar menú" id="gwLabCloseMenu">Cerrar menú</button>
+        <button data-gw-clickable="true" data-gw-label="Mostrar aviso" id="gwLabToast">Mostrar aviso</button>
+        <button data-gw-clickable="true" data-gw-label="Siguiente pantalla" id="gwLabNext">Siguiente acción</button>
+      </div></div>
+      <div class="gwLabBlock"><h3>Volumen simulado</h3><div id="gwVolumeValue">8 / 15</div><div class="gwLabButtons">
+        <button data-gw-clickable="true" data-gw-label="Bajar volumen" id="gwVolumeDown">－ Bajar volumen</button>
+        <button data-gw-clickable="true" data-gw-label="Subir volumen" id="gwVolumeUp">＋ Subir volumen</button>
+      </div><p class="gwLabSub">Indicador ficticio; no cambia el volumen del teléfono.</p></div>
+      <div class="gwLabBlock"><h3>Marcador telefónico simulado</h3><div id="gwDialDisplay" aria-live="polite">—</div>
+        <div class="gwDialGrid">
+          <button data-gw-clickable="true" data-gw-label="Número 1" data-gw-digit="1">1</button><button data-gw-clickable="true" data-gw-label="Número 2" data-gw-digit="2">2</button><button data-gw-clickable="true" data-gw-label="Número 3" data-gw-digit="3">3</button>
+          <button data-gw-clickable="true" data-gw-label="Número 4" data-gw-digit="4">4</button><button data-gw-clickable="true" data-gw-label="Número 5" data-gw-digit="5">5</button><button data-gw-clickable="true" data-gw-label="Número 6" data-gw-digit="6">6</button>
+          <button data-gw-clickable="true" data-gw-label="Número 7" data-gw-digit="7">7</button><button data-gw-clickable="true" data-gw-label="Número 8" data-gw-digit="8">8</button><button data-gw-clickable="true" data-gw-label="Número 9" data-gw-digit="9">9</button>
+          <button data-gw-clickable="true" data-gw-label="Borrar número" id="gwDialClear">⌫</button><button data-gw-clickable="true" data-gw-label="Número 0" data-gw-digit="0">0</button><button data-gw-clickable="true" data-gw-label="Borrar todo" id="gwDialReset">C</button>
+        </div>
+        <div class="gwDialActions"><button data-gw-clickable="true" data-gw-label="Marcar llamada simulada" id="gwDialCall">📞 Marcar</button><button data-gw-clickable="true" data-gw-label="Finalizar llamada simulada" id="gwDialHangup">Finalizar</button></div>
+        <div id="gwCallState" aria-live="polite">Listo para introducir un número de prueba.</div>
+      </div>
+      <button class="btn" id="gwLabCloseBottom">Cerrar laboratorio</button>
+    </div>
   </div>
 
   <div id="toast"></div>
@@ -2792,6 +2841,42 @@ document.addEventListener(
     event.preventDefault();
   }
 );
+
+
+/* ---------------------------------------------------------
+   V7.1 · LABORATORIO DE INTERACCIÓN (SOLO DEMOSTRACIÓN LOCAL)
+   --------------------------------------------------------- */
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const lab=byId("gwLab"); if(!lab) return;
+ let volume=8, digits="", callActive=false;
+ const renderVolume=()=>{byId("gwVolumeValue").textContent=volume+" / 15";};
+ const renderDigits=()=>{byId("gwDialDisplay").textContent=digits||"—";};
+ const close=()=>lab.classList.remove("show");
+ const show=()=>{lab.classList.add("show");if(window.gwInteractionController?.getState?.().enabled){}};
+ byId("gwLabClose").addEventListener("click",close);
+ byId("gwLabCloseBottom").addEventListener("click",close);
+ byId("gwLabOpenMenu").addEventListener("click",()=>{close();openMenu();});
+ byId("gwLabCloseMenu").addEventListener("click",()=>{hideMenu();});
+ byId("gwLabToast").addEventListener("click",()=>toast("¡Gesture Wand ejecutó el botón correctamente!"));
+ byId("gwLabNext").addEventListener("click",()=>window.GestureWandBridge?.next?.());
+ byId("gwVolumeUp").addEventListener("click",()=>{volume=Math.min(15,volume+1);renderVolume();toast("Volumen simulado: "+volume+"/15");});
+ byId("gwVolumeDown").addEventListener("click",()=>{volume=Math.max(0,volume-1);renderVolume();toast("Volumen simulado: "+volume+"/15");});
+ lab.querySelectorAll("[data-gw-digit]").forEach(button=>button.addEventListener("click",()=>{if(callActive)return;if(digits.length>=15){toast("Máximo 15 dígitos");return;}digits+=button.dataset.gwDigit;renderDigits();}));
+ byId("gwDialClear").addEventListener("click",()=>{if(callActive)return;digits=digits.slice(0,-1);renderDigits();});
+ byId("gwDialReset").addEventListener("click",()=>{if(callActive)return;digits="";renderDigits();byId("gwCallState").textContent="Número borrado.";});
+ byId("gwDialCall").addEventListener("click",()=>{if(callActive){toast("Ya hay una llamada ficticia activa");return;}if(digits.length<3){byId("gwCallState").textContent="Introduce al menos 3 dígitos para la prueba.";return;}callActive=true;byId("gwCallState").textContent="SIMULACIÓN: llamada ficticia a "+digits+" · conectada";toast("Llamada de prueba simulada");});
+ byId("gwDialHangup").addEventListener("click",()=>{if(!callActive){byId("gwCallState").textContent="No hay llamada ficticia activa.";return;}callActive=false;byId("gwCallState").textContent="Llamada ficticia finalizada.";toast("Llamada simulada finalizada");});
+ byId("gwLabOpenMenu").dataset.gwClickable="true";
+ const launch=document.createElement("button");
+ launch.className="btn primary";launch.id="gwOpenLab";launch.textContent="Abrir laboratorio de control";
+ launch.dataset.gwClickable="true";launch.dataset.gwLabel="Abrir laboratorio";
+ const v7=byId("gwV7Arm")?.parentElement;
+ if(v7) v7.appendChild(launch);
+ launch.addEventListener("click",show);
+ window.GestureWandLab={open:show,close,reset:()=>{volume=8;digits="";callActive=false;renderVolume();renderDigits();byId("gwCallState").textContent="Listo para introducir un número de prueba.";}};
+ renderVolume();renderDigits();
+})();
 
 /* ---------------------------------------------------------
    FIN GESTURE WAND V5.2
