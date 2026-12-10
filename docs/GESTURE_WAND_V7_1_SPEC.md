@@ -201,3 +201,32 @@ Registrar FPS, latencia punta-puntero, jitter, tasa de tracking perdido, error p
 ## 9. Estado de esta auditoría
 
 Esta especificación documenta hallazgos confirmados por lectura estática del código. No afirma que las correcciones estén implementadas ni que existan resultados de pruebas de dispositivo. La calibración actual se considera **NO APROBADA para precisión** hasta que supere las puertas G1–G7.
+
+
+## 10. Calibración de distancia pantalla-punta (ampliación aprobada)
+
+La distancia física se define desde la superficie frontal de la pantalla hasta la punta activa de Gesture Wand. Se añade como dimensión independiente de la calibración XY.
+
+### Niveles guiados
+- 0 cm: punta en contacto suave con la superficie (referencia de plano).
+- 5 cm, 10 cm, 20 cm y 50 cm: punta suspendida, sin tocar la pantalla.
+- El usuario confirma cada distancia con una referencia física/regla; no se deduce la distancia a partir de la interfaz.
+
+### Modelo óptico y límites
+La cámara frontal monocular no entrega profundidad métrica directa. V7.1 construirá un perfil empírico por dispositivo, cámara, varita y punta seleccionada, relacionando la longitud aparente entre extremos A/B con distancias conocidas. Se capturan varias muestras por nivel, se usa mediana y se exige que la longitud aparente disminuya de forma monotónica al aumentar la distancia. La estimación solo se interpola dentro del rango medido; no se extrapola. Baja confianza, oclusión, cambio de varita/punta, orientación extrema o perfil no monotónico deben producir estado «distancia no fiable», nunca una cifra inventada.
+
+La longitud aparente debe calcularse en píxeles corregidos por ancho/alto del frame, a partir de los extremos del mismo objeto. El modelo queda condicionado a mantener una orientación razonablemente consistente: la inclinación/foreshortening puede parecer un cambio de distancia. La siguiente evolución deberá añadir compensación de pose o solicitar repetir el nivel si cambia demasiado la orientación. El acelerómetro/giroscopio del teléfono no miden por sí solos la distancia de la varita.
+
+### Acoplamiento con calibración XY
+Cada nivel de distancia debe almacenar su propia transformación XY o un ajuste de compensación validado. El sistema no debe reutilizar ciegamente una matriz única a 0–50 cm. La interfaz debe mostrar nivel solicitado, distancia estimada, confianza y calidad. Si un nivel no se puede medir con fiabilidad, ese rango queda deshabilitado y se conserva el último perfil aprobado.
+
+### Criterios de aceptación de distancia
+- mínimo 5 muestras válidas por nivel; objetivo 8–15;
+- confianza >= 0.60;
+- referencias ordenadas y monotónicas;
+- interpolación solo entre anclas capturadas;
+- ninguna estimación fuera del rango calibrado;
+- pruebas de inclinación, oclusión y cambio de iluminación en el teléfono real;
+- informar error medido por distancia antes de aprobar el perfil.
+
+**Estado:** se añaden primitivas matemáticas y pruebas automatizadas para perfil empírico/interpolación. La integración de la secuencia visual por distancia y su validación física en el Motorola siguen pendientes; esta ampliación no se considera probada en hardware.
