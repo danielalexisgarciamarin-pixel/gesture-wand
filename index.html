@@ -920,6 +920,7 @@ select{
 <script type="module">
 import { trackForeground } from "./src/vision/tracker.js";
 import { createInteractionController } from "./src/interaction/controller.js";
+import { fitAffineQR, robustPoint, projectPoint, validateCalibration } from "./src/calibration/engine.js";
 "use strict";
 
 /* =========================================================
@@ -990,6 +991,7 @@ let tipB = null;
 
 let currentRawPoint = null;
 let currentScreenPoint = null;
+let currentConfidence = 0;
 
 let calibration = {
   active:false,
@@ -1000,7 +1002,8 @@ let calibration = {
   targets:[],
   stableSince:0,
   stablePoint:null,
-  autoCapture:false
+  autoCapture:false,
+  phase:"training", validationTargets:[], validationSamples:[], sampleWindow:[], candidateMatrix:null, previousMatrix:null
 };
 
 let sensors = {
@@ -1592,6 +1595,7 @@ function processingLoop(){
 
           currentRawPoint =
             {...smoothedTip};
+          currentConfidence = obj.confidence;
           if(calibration.active)processGuidedCalibration(currentRawPoint,obj.confidence);
 
           drawDetection(obj);
@@ -1634,6 +1638,7 @@ function processingLoop(){
       smoothedTip = null;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       pointer.style.display = "none";
+      calibration.stableSince=0; calibration.stablePoint=null; calibration.sampleWindow=[];
       window.dispatchEvent(new CustomEvent("gesturewand:tracking-lost"));
       trackingDetected = false;
     }
@@ -1874,9 +1879,14 @@ function startCalibration(){
       calibration.total
     );
 
+  calibration.previousMatrix=calibration.matrix;
   calibration.samples=[];
+  calibration.validationSamples=[];
+  calibration.validationTargets=[{x:.25,y:.25},{x:.75,y:.25},{x:.25,y:.75},{x:.75,y:.75}];
+  calibration.sampleWindow=[];
+  calibration.candidateMatrix=null;
+  calibration.phase="training";
   calibration.index=0;
-  calibration.matrix=null;
   calibration.active=true;
 
   pointerActive=false;
@@ -1924,63 +1934,11 @@ function showCalibrationPoint(){
     " · coloca la punta exactamente aquí";
 }
 
-function captureCalibrationPoint(){
-
-  if(!calibration.active){
-    return;
-  }
-
-  if(!currentRawPoint){
-
-    toast(
-      "No se detecta la punta. Acerca el objeto."
-    );
-
-    return;
-  }
-
-  const target =
-    calibration.targets[
-      calibration.index
-    ];
-
-  calibration.samples.push({
-    input:{
-      x:currentRawPoint.x,
-      y:currentRawPoint.y
-    },
-    output:{
-      x:target.x,
-      y:target.y
-    }
-  });
-
-  calibration.index++;
-  calibration.stableSince=0; calibration.stablePoint=null; updateCalibrationProgress();
-
-  if(
-    calibration.index>=
-    calibration.total
-  ){
-
-    finishCalibration();
-
-    return;
-  }
-
-  showCalibrationPoint();
-
-  setStatus(
-    "Calibración · punto "+
-    (calibration.index+1)+
-    " de "+
-    calibration.total
-  );
-
-  toast("Punto "+calibration.index+" registrado");
-}
-
-$("calibrationBtn").addEventListener(
+function allCalibrationTargets(){return calibration.phase==="validation"?calibration.validationTargets:calibration.targets;}
+function showCalibrationPoint(){const list=allCalibrationTargets(),target=list[calibration.index];if(!target)return;calibrationPointEl.style.left=(target.x*100)+"%";calibrationPointEl.style.top=(target.y*100)+"%";calibrationLabel.textContent=(calibration.phase==="validation"?"Validación":"Calibración")+" · punto "+(calibration.index+1)+" / "+list.length+" · alinea la punta";$("gwCalTitle").textContent=calibration.phase==="validation"?"Comprobando precisión":"Sigue el objetivo";$("gwCalCopy").textContent=calibration.phase==="validation"?"Este punto no participa en el ajuste. Alinea el puntero proyectado con el objetivo para comprobar la precisión.":"Lleva la punta al objetivo. Cuando el puntero esté alineado y estable, reuniremos varias muestras automáticamente.";updateCalibrationProgress();}
+function updateCalibrationProgress(){const train=calibration.targets.length,valid=calibration.validationTargets.length,total=train+valid,done=calibration.phase==="validation"?train+calibration.index:calibration.index,pct=total?Math.round(done/total*100):0;$("gwCalProgress").style.width=pct+"%";$("gwCalCounter").textContent=(calibration.phase==="validation"?"Validación ":"Calibración ")+Math.min(calibration.index+1,calibration.phase==="validation"?valid:train)+" de "+(calibration.phase==="validation"?valid:train)+" · "+pct+"%";}
+function failCalibration(message){calibration.active=false;calibration.autoCapture=false;calibration.phase="failed";calibration.matrix=calibration.previousMatrix||null;calibrationPointEl.style.display="none";calibrationLabel.style.display="none";calibrationCapture.classList.remove("show");$("gwCalFlow").classList.remove("show");calibration.sampleWindow=[];updateUI();setStatus("Calibración no aprobada · se conserva el perfil anterior");toast(message,4500);}
+function captureCalibrationPoint(manual=false){if(!calibration.active||!currentRawPoint)return;const target=allCalibrationTargets()[calibration.index];if(!target)return;const samples=calibration.sampleWindow.length>=8?calibration.sampleWindow.slice(-15):(manual?[{raw:{...currentRawPoint},confidence:currentConfidence}]:[]);if(samples.length<8){toast("Aún no hay suficientes muestras estables. Mantén la punta sobre el objetivo.");return;}const raw=robustPoint(samples);if(!raw){toast("Muestras inválidas; vuelve a intentarlo.");return;}const entry={raw,target:{x:target.x,y:target.y}};if(calibration.phase==="training"){calibration.samples.push({input:raw,output:entry.target});calibration.index++;calibration.candidateMatrix=fitAffineQR(calibration.samples.map(x=>({raw:x.input,target:x.output})));if(calibration.index>=calibration.targets.length){if(!calibration.candidateMatrix){failCalibration("No se pudo calcular una transformación estable.");return;}calibration.phase="validation";calibration.index=0;calibration.sampleWindow=[];calibration.stableSince=0;calibration.stablePoint=null;showCalibrationPoint();toast("Ajuste provisional listo. Comienza la validación independiente.");return;}}else{calibration.validationSamples.push(entry);calibration.index++;if(calibration.index>=calibration.validationTargets.length){const metrics=validateCalibration(calibration.candidateMatrix,calibration.validationSamples,{maxMean:.025,maxP95:.04,maxError:.05});if(!metrics.approved){failCalibration("Validación no aprobada. Error medio "+(metrics.mean*100).toFixed(1)+"%, máximo "+(metrics.max*100).toFixed(1)+"%. Repite la calibración.");return;}calibration.matrix=calibration.candidateMatrix;calibration.active=false;calibration.autoCapture=false;calibration.phase="complete";calibration.metrics=metrics;calibrationPointEl.style.display="none";calibrationLabel.style.display="none";calibrationCapture.classList.remove("show");$("gwCalFlow").classList.remove("show");saveLocal();updateUI();setStatus("Calibración validada · error medio "+(metrics.mean*100).toFixed(1)+"%");toast("Calibración aprobada · error máximo "+(metrics.max*100).toFixed(1)+"%",3500);return;}}calibration.sampleWindow=[];calibration.stableSince=0;calibration.stablePoint=null;showCalibrationPoint();updateCalibrationProgress();}calibrationBtn").addEventListener(
   "click",
   startCalibration
 );
@@ -1996,210 +1954,20 @@ $("gwCalCancel").addEventListener("click",()=>{calibration.active=false;calibrat
    MATRIZ / TRANSFORMACIÓN DE CALIBRACIÓN
    --------------------------------------------------------- */
 
-function solveLinearSystem(A,b){
-
-  const n=A.length;
-
-  const M=A.map(
-    (row,i)=>[
-      ...row,
-      b[i]
-    ]
-  );
-
-  for(let col=0;col<n;col++){
-
-    let pivot=col;
-
-    for(let row=col+1;row<n;row++){
-
-      if(
-        Math.abs(M[row][col]) >
-        Math.abs(M[pivot][col])
-      ){
-        pivot=row;
-      }
-    }
-
-    if(
-      Math.abs(M[pivot][col])<
-      1e-10
-    ){
-      return null;
-    }
-
-    [M[col],M[pivot]]=
-    [M[pivot],M[col]];
-
-    const divisor=M[col][col];
-
-    for(let j=col;j<=n;j++){
-      M[col][j]/=divisor;
-    }
-
-    for(let row=0;row<n;row++){
-
-      if(row===col) continue;
-
-      const factor=M[row][col];
-
-      for(let j=col;j<=n;j++){
-
-        M[row][j]-=
-          factor*M[col][j];
-      }
-    }
-  }
-
-  return M.map(
-    row=>row[n]
-  );
-}
-
-function fitAffine(samples){
-
-  /*
-    x' = a*x + b*y + c
-    y' = d*x + e*y + f
-  */
-
-  if(samples.length<3){
-    return null;
-  }
-
-  const A=[];
-  const bx=[];
-  const by=[];
-
-  for(const s of samples){
-
-    const x=s.input.x;
-    const y=s.input.y;
-
-    A.push([
-      x,y,1
-    ]);
-
-    bx.push(
-      s.output.x
-    );
-
-    by.push(
-      s.output.y
-    );
-  }
-
-  function normalSolve(target){
-
-    const ATA=[
-      [0,0,0],
-      [0,0,0],
-      [0,0,0]
-    ];
-
-    const ATb=[
-      0,0,0
-    ];
-
-    for(let i=0;i<A.length;i++){
-
-      for(let r=0;r<3;r++){
-
-        for(let c=0;c<3;c++){
-
-          ATA[r][c]+=
-            A[i][r]*A[i][c];
-        }
-
-        ATb[r]+=
-          A[i][r]*target[i];
-      }
-    }
-
-    return solveLinearSystem(
-      ATA,
-      ATb
-    );
-  }
-
-  const px=
-    normalSolve(bx);
-
-  const py=
-    normalSolve(by);
-
-  if(!px || !py){
-    return null;
-  }
-
-  return {
-    a:px[0],
-    b:px[1],
-    c:px[2],
-    d:py[0],
-    e:py[1],
-    f:py[2]
-  };
-}
-
-function updateCalibrationProgress(){
-  const pct=calibration.total?Math.round(calibration.index/calibration.total*100):0;
-  $("gwCalProgress").style.width=pct+"%"; $("gwCalCounter").textContent="Punto "+Math.min(calibration.index+1,calibration.total)+" de "+calibration.total+" · "+pct+"%";
-}
 function processGuidedCalibration(point,confidence=0){
-  if(!calibration.active||!calibration.autoCapture||!point||confidence<0.22){calibration.stableSince=0;calibration.stablePoint=null;return;}
-  const t=performance.now(),last=calibration.stablePoint,movement=last?Math.hypot(point.x-last.x,point.y-last.y):0;
-  if(!last||movement>0.009)calibration.stableSince=t; calibration.stablePoint={x:point.x,y:point.y};
-  const elapsed=calibration.stableSince?t-calibration.stableSince:0,hold=Math.min(1,elapsed/520);
-  $("gwCalProgress").style.width=Math.round(((calibration.index+hold)/calibration.total)*100)+"%";
-  $("gwCalCounter").textContent="Punto "+(calibration.index+1)+" de "+calibration.total+" · "+Math.round(hold*100)+"% estable";
-  if(elapsed>=520)captureCalibrationPoint();
+ if(!calibration.active||!calibration.autoCapture||!point||confidence<0.60){calibration.stableSince=0;calibration.stablePoint=null;calibration.sampleWindow=[];return;}
+ const target=allCalibrationTargets()[calibration.index];if(!target)return;
+ const projected=calibration.candidateMatrix?projectPoint(calibration.candidateMatrix,point):null;
+ const alignmentRequired=calibration.phase==="validation"||(calibration.phase==="training"&&calibration.index>=3);
+ const alignmentError=projected?Math.hypot(projected.x-target.x,projected.y-target.y):Infinity;
+ if(alignmentRequired&&alignmentError>0.04){calibration.stableSince=0;calibration.stablePoint=null;calibration.sampleWindow=[];$("gwCalCounter").textContent="Alinea el puntero con el objetivo · "+Math.round(alignmentError*100)+"% de error";$("gwCalProgress").style.width="0%";return;}
+ const t=performance.now(),last=calibration.stablePoint,movement=last?Math.hypot(point.x-last.x,point.y-last.y):0;
+ if(!last||movement>0.009){calibration.stableSince=t;calibration.sampleWindow=[];}
+ calibration.stablePoint={x:point.x,y:point.y};calibration.sampleWindow.push({raw:{x:point.x,y:point.y},confidence,timestamp:t});if(calibration.sampleWindow.length>15)calibration.sampleWindow.shift();
+ const elapsed=calibration.stableSince?t-calibration.stableSince:0,hold=Math.min(1,elapsed/600),samplePct=Math.min(1,calibration.sampleWindow.length/8);$("gwCalProgress").style.width=Math.round(hold*samplePct*100)+"%";$("gwCalCounter").textContent="Estabilidad "+Math.round(hold*100)+"% · muestras "+calibration.sampleWindow.length+"/8";
+ if(elapsed>=600&&calibration.sampleWindow.length>=8)captureCalibrationPoint();
 }
-function finishCalibration(){
-
-  const matrix =
-    fitAffine(
-      calibration.samples
-    );
-
-  if(!matrix){
-
-    toast(
-      "No se pudo calcular la calibración"
-    );
-
-    calibration.active=false;
-
-    calibrationPointEl.style.display="none";
-    calibrationLabel.style.display="none";
-    calibrationCapture.classList.remove("show");
-
-    return;
-  }
-
-  calibration.matrix=matrix;
-  calibration.active=false; calibration.autoCapture=false; $("gwCalFlow").classList.remove("show"); $("gwCalProgress").style.width="100%";
-
-  calibrationPointEl.style.display="none";
-  calibrationLabel.style.display="none";
-  calibrationCapture.classList.remove("show");
-
-  saveLocal();
-  updateUI();
-
-  setStatus(
-    "Calibración completada · "+
-    calibration.total+
-    " puntos"
-  );
-
-  toast(
-    "Calibración completada correctamente",
-    3000
-  );
-}
-
-function mapPointToScreen(point){
+function finishCalibration(){ /* Finalización tras validar puntos independientes. */ }function mapPointToScreen(point){
 
   if(!point){
     return {
@@ -2238,8 +2006,11 @@ function resetCalibration(){
 
   calibration.matrix=null;
   calibration.samples=[];
+  calibration.validationSamples=[];
   calibration.index=0;
   calibration.active=false;
+  calibration.autoCapture=false;
+  calibration.phase="idle";
 
   saveLocal();
   updateUI();
