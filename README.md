@@ -53,3 +53,5 @@ La rama `feature/v7.1-precision-calibration` incorpora un laboratorio dentro de 
 El APK Android de depuración se publica como artefacto de GitHub Actions cuando el flujo Android termina correctamente. Mantén instalada la versión V6 hasta validar V7.1 en el dispositivo.
 
 El proceso de generación Android utiliza el runner Ubuntu 24.04 para mejorar la compatibilidad del SDK.
+
+CI Android fija explícitamente platform-tools, Android API 35 y Build Tools 35.0.0.
