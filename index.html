@@ -1205,7 +1205,8 @@ function factoryReset(){
   toast("Gesture Wand V5.2 restablecido");
 }
 
-function angleDifference(a,b){return Math.abs(((a-b+540)%360)-180);}
+function angleDifference(a,b){return Math.abs((((a-b+90)%180)+180)%180-90);}
+function meanAxisAngle(angles){const radians=angles.map(a=>a*Math.PI/90);return Math.atan2(angles.reduce((sum,a,i)=>sum+Math.sin(radians[i]),0),angles.reduce((sum,a,i)=>sum+Math.cos(radians[i]),0))*90/Math.PI;}
 function updateDistanceEstimate(){
   const hud=$("hudDistance");
   if(!distanceProfile?.approved || distanceProfile.anchors?.length!==5 || !Number.isFinite(currentApparentSpan) || !Number.isFinite(currentWandAxisAngle)){
@@ -1215,7 +1216,7 @@ function updateDistanceEstimate(){
   }
   const angles=distanceReferenceSamples.filter(x=>Number.isFinite(x.axisAngleDeg)).map(x=>x.axisAngleDeg);
   if(angles.length<8){currentDistanceEstimate=null;hud.textContent="Recalibrar ángulo";return;}
-  const referenceAngle=angles.reduce((a,b)=>a+b,0)/angles.length;
+  const referenceAngle=meanAxisAngle(angles);
   if(angleDifference(currentWandAxisAngle,referenceAngle)>8){
     currentDistanceEstimate=null;hud.textContent="Ángulo distinto";return;
   }
@@ -1254,6 +1255,8 @@ function captureDistanceReference(){
     const angles=samples.map(x=>x.axisAngleDeg).filter(Number.isFinite);
     const maxAngleDrift=angles.length?Math.max(...angles.map(a=>angleDifference(a,angles[0]))):Infinity;
     if(variation>.035||maxAngleDrift>3){finish("La varita se movió o cambió de inclinación. Repite.");return;}
+    const previousAngles=distanceReferenceSamples.filter(x=>Number.isFinite(x.axisAngleDeg)).map(x=>x.axisAngleDeg);
+    if(previousAngles.length&&angles.some(a=>angleDifference(a,meanAxisAngle(previousAngles))>3)){finish("Conserva la misma inclinación usada en los otros hitos.");return;}
     distanceReferenceSamples=distanceReferenceSamples.filter(x=>x.distanceCm!==distanceCm).concat(samples);
     const candidate=buildDistanceProfile(distanceReferenceSamples,{
       minSamplesPerDistance:8,minConfidence:.60,requiredDistances:[0,5,10,20,50]
