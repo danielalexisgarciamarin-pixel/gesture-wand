@@ -682,7 +682,7 @@ select{
     </div>
 
     <div class="section">
-      <div class="sectionTitle">Sensores</div>
+      <div class="section" id="gwDistanceSection"><div class="sectionTitle">Calibración de distancia · pantalla a punta</div><p style="font-size:11px;color:var(--muted);line-height:1.45">Usa una regla. Coloca la punta a la distancia indicada, mantén la varita quieta y conserva su orientación.</p><label for="gwDistanceLevel">Distancia conocida</label><select id="gwDistanceLevel"><option value="0">0 cm · contacto suave</option><option value="5">5 cm</option><option value="10">10 cm</option><option value="20">20 cm</option><option value="50">50 cm</option></select><button class="btn primary" id="gwCaptureDistance">Registrar referencia</button><div id="gwDistanceStatus" style="font-size:10px;color:var(--muted);margin-top:7px">Referencias registradas: 0 / 5 niveles</div></div><div class="sectionTitle">Sensores</div>
 
       <button class="btn primary" id="sensorBtn">
         Activar sensores
@@ -921,6 +921,7 @@ select{
 import { trackForeground } from "./src/vision/tracker.js";
 import { createInteractionController } from "./src/interaction/controller.js";
 import { fitAffineQR, robustPoint, projectPoint, validateCalibration } from "./src/calibration/engine.js";
+import { buildDistanceProfile, apparentWandSpan } from "./src/calibration/depth.js";
 "use strict";
 
 /* =========================================================
@@ -992,6 +993,10 @@ let tipB = null;
 let currentRawPoint = null;
 let currentScreenPoint = null;
 let currentConfidence = 0;
+let currentApparentSpan = null;
+let distanceReferenceSamples = [];
+let distanceCaptureBusy = false;
+let distanceProfile = null;
 
 let calibration = {
   active:false,
@@ -1079,6 +1084,7 @@ function saveLocal(){
         matrix:calibration.matrix,
         targets:calibration.targets,
         metrics:calibration.metrics||null,
+        distanceProfile,
         algorithmVersion:"7.1.0",
         approved:!!calibration.metrics?.approved,
         camera:{width:video.videoWidth||0,height:video.videoHeight||0},
@@ -1130,6 +1136,7 @@ function loadLocal(){
       const validMatrix=storedMatrix && ["a","b","c","d","e","f"].every(k=>Number.isFinite(storedMatrix[k]));
       calibration.matrix=(data.calibration.approved===true && validMatrix)?storedMatrix:null;
       calibration.metrics=data.calibration.metrics||null;
+      distanceProfile=data.calibration.distanceProfile?.approved===true?data.calibration.distanceProfile:null;
 
       calibration.targets =
         data.calibration.targets || [];
@@ -1192,6 +1199,9 @@ function factoryReset(){
 
   toast("Gesture Wand V5.2 restablecido");
 }
+
+function updateDistanceStatus(){const levels=[...new Set(distanceReferenceSamples.map(x=>x.distanceCm))].length;$("gwDistanceStatus").textContent=distanceProfile?.approved?"Perfil empírico provisional listo · "+distanceProfile.anchors.length+" niveles.":"Referencias capturadas: "+levels+" / 5";}
+function captureDistanceReference(){if(!cameraActive||!objectModel.learned||!Number.isFinite(currentApparentSpan)){toast("Activa cámara, aprende la varita y mantenla visible.");return;}if(distanceCaptureBusy)return;distanceCaptureBusy=true;const distanceCm=Number($("gwDistanceLevel").value),samples=[];$("gwCaptureDistance").disabled=true;$("gwDistanceStatus").textContent="Midiendo · mantén la varita quieta…";const start=performance.now();const collect=()=>{if(!cameraActive||!Number.isFinite(currentApparentSpan)||currentConfidence<.60){distanceCaptureBusy=false;$("gwCaptureDistance").disabled=false;toast("Seguimiento insuficiente. Repite.");updateDistanceStatus();return;}samples.push({distanceCm,apparentSpan:currentApparentSpan,confidence:currentConfidence});if(samples.length<12&&performance.now()-start<4000){requestAnimationFrame(collect);return;}if(samples.length<8){distanceCaptureBusy=false;$("gwCaptureDistance").disabled=false;toast("Muestras insuficientes.");updateDistanceStatus();return;}distanceReferenceSamples=distanceReferenceSamples.filter(x=>x.distanceCm!==distanceCm).concat(samples);const candidate=buildDistanceProfile(distanceReferenceSamples,{minSamplesPerDistance:8,minConfidence:.60});distanceProfile=candidate.approved?candidate:null;saveLocal();distanceCaptureBusy=false;$("gwCaptureDistance").disabled=false;$("gwDistanceStatus").textContent=candidate.approved?"Perfil provisional: "+candidate.anchors.length+" niveles.":"Nivel "+distanceCm+" cm registrado; faltan niveles o hay referencias inconsistentes.";toast(candidate.approved?"Perfil de distancia calculado":"Referencia "+distanceCm+" cm registrada");};collect();}
 
 /* ---------------------------------------------------------
    MENÚ
@@ -1934,6 +1944,7 @@ calibrationCapture.addEventListener(
   captureCalibrationPoint
 );
 $("gwCalibrateQuick").addEventListener("click",startCalibration);
+$("gwCaptureDistance").addEventListener("click",captureDistanceReference);
 $("gwCalCancel").addEventListener("click",()=>{calibration.active=false;calibration.autoCapture=false;calibration.stableSince=0;calibrationPointEl.style.display="none";calibrationLabel.style.display="none";calibrationCapture.classList.remove("show");$("gwCalFlow").classList.remove("show");setStatus("Calibración cancelada");toast("Calibración cancelada");});
 
 /* ---------------------------------------------------------
