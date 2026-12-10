@@ -1,4 +1,4 @@
-name: Gesture Wand V7.1 Android APK (separate install)
+name: Gesture Wand V7.1 Android APK
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  android-debug-apk:
+  android-apk:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -53,17 +53,71 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build debug APK
+      # A stable upload key is supplied only through encrypted GitHub Actions secrets.
+      # Never commit the keystore or passwords to the repository.
+      - name: Configure persistent release signing
+        if: ${{ secrets.GW_SIGNING_KEYSTORE_BASE64 != '' && secrets.GW_KEYSTORE_PASSWORD != '' && secrets.GW_KEY_ALIAS != '' && secrets.GW_KEY_PASSWORD != '' }}
+        env:
+          GW_SIGNING_KEYSTORE_BASE64: ${{ secrets.GW_SIGNING_KEYSTORE_BASE64 }}
+          GW_KEYSTORE_PASSWORD: ${{ secrets.GW_KEYSTORE_PASSWORD }}
+          GW_KEY_ALIAS: ${{ secrets.GW_KEY_ALIAS }}
+          GW_KEY_PASSWORD: ${{ secrets.GW_KEY_PASSWORD }}
+        run: |
+          mkdir -p android/keystore
+          echo "$GW_SIGNING_KEYSTORE_BASE64" | base64 --decode > android/keystore/gesture-wand-upload.jks
+          test -s android/keystore/gesture-wand-upload.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs {" not in s:
+              s = s.replace("    buildTypes {", """    signingConfigs {
+                  release {
+                      storeFile file(System.getenv("GW_KEYSTORE_PATH"))
+                      storePassword System.getenv("GW_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("GW_KEY_ALIAS")
+                      keyPassword System.getenv("GW_KEY_PASSWORD")
+                  }
+              }
+
+              buildTypes {""", 1)
+          if "signingConfig signingConfigs.release" not in s:
+              s = s.replace("        release {", "        release {\n            signingConfig signingConfigs.release", 1)
+          p.write_text(s)
+          PY
+          echo "GW_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/keystore/gesture-wand-upload.jks" >> "$GITHUB_ENV"
+          echo "GW_SIGNING_ENABLED=true" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: env.GW_SIGNING_ENABLED == 'true'
+        working-directory: android
+        env:
+          GW_KEYSTORE_PASSWORD: ${{ secrets.GW_KEYSTORE_PASSWORD }}
+          GW_KEY_ALIAS: ${{ secrets.GW_KEY_ALIAS }}
+          GW_KEY_PASSWORD: ${{ secrets.GW_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Build installable debug APK (temporary signing)
+        if: env.GW_SIGNING_ENABLED != 'true'
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Verify APK
-        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Select and verify APK
+        id: apk
+        run: |
+          if [ "$GW_SIGNING_ENABLED" = "true" ]; then
+            APK=android/app/build/outputs/apk/release/app-release.apk
+          else
+            APK=android/app/build/outputs/apk/debug/app-debug.apk
+          fi
+          test -s "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "Signing mode: ${GW_SIGNING_ENABLED:-false}"
 
       - name: Upload Gesture Wand V7.1 APK
         uses: actions/upload-artifact@v4
         with:
-          name: gesture-wand-v7.1-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: gesture-wand-v7.1-apk
+          path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
