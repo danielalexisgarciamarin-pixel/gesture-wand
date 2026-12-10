@@ -3,7 +3,6 @@
  * No DOM/camera dependencies; safe for deterministic node:test coverage.
  */
 const finitePoint = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
-const clamp01 = n => Math.max(0, Math.min(1, n));
 
 export function median(values) {
   if (!values.length) return NaN;
@@ -83,7 +82,7 @@ export function projectPoint(matrix, point) {
   const x = matrix.a * point.x + matrix.b * point.y + matrix.c;
   const y = matrix.d * point.x + matrix.e * point.y + matrix.f;
   return Number.isFinite(x) && Number.isFinite(y)
-    ? { x: clamp01(x), y: clamp01(y) }
+    ? { x, y }
     : null;
 }
 
