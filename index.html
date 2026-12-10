@@ -1958,7 +1958,7 @@ function processGuidedCalibration(point,confidence=0){
  if(!calibration.active||!calibration.autoCapture||!point||confidence<0.60){calibration.stableSince=0;calibration.stablePoint=null;calibration.sampleWindow=[];return;}
  const target=allCalibrationTargets()[calibration.index];if(!target)return;
  const projected=calibration.candidateMatrix?projectPoint(calibration.candidateMatrix,point):null;
- const alignmentRequired=calibration.phase==="validation"||(calibration.phase==="training"&&calibration.index>=3);
+ const alignmentRequired=calibration.phase==="validation"||(calibration.phase==="training"&&!!calibration.candidateMatrix);
  const alignmentError=projected?Math.hypot(projected.x-target.x,projected.y-target.y):Infinity;
  if(alignmentRequired&&alignmentError>0.04){calibration.stableSince=0;calibration.stablePoint=null;calibration.sampleWindow=[];$("gwCalCounter").textContent="Alinea el puntero con el objetivo · "+Math.round(alignmentError*100)+"% de error";$("gwCalProgress").style.width="0%";return;}
  const t=performance.now(),last=calibration.stablePoint,movement=last?Math.hypot(point.x-last.x,point.y-last.y):0;
