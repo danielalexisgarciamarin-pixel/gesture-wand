@@ -44,3 +44,12 @@ test("rejects low-confidence estimates and computes normalized tip span", () => 
   assert.ok(Math.abs(span - .6 * 640 / Math.hypot(640,480)) < 1e-10);
   assert.equal(apparentWandSpan(null, {x:0,y:0}, 640, 480), null);
 });
+
+test("requires all five requested distance levels before full approval", () => {
+  const partial = refs.filter(sample => sample.distanceCm !== 50);
+  const result = buildDistanceProfile(partial, {requiredDistances:[0,5,10,20,50]});
+  assert.equal(result.approved, false);
+  assert.deepEqual(result.missing, [50]);
+  const complete = buildDistanceProfile(refs, {requiredDistances:[0,5,10,20,50]});
+  assert.equal(complete.approved, true);
+});
