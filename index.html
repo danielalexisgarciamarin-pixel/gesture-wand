@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05070d">
-<title>Gesture Wand V6.0</title>
+<title>Gesture Wand V7.1</title>
 
 <style>
 #gwCalibrateQuick{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:25;padding:12px 20px;border-radius:999px;background:linear-gradient(120deg,#5ee7ff,#8b7cff);color:#07101b;font-weight:850;box-shadow:0 10px 35px rgba(94,231,255,.28)}
@@ -597,7 +597,7 @@ select{
 
     <div class="brand">
       <strong>GESTURE WAND</strong>
-      <span>V6.0 · CAMERA VISION TRACKER</span>
+      <span>V7.1 · PRECISION CALIBRATION</span>
     </div>
 
     <button class="iconBtn" id="fullscreenBtn" aria-label="Pantalla completa">⛶</button>
@@ -928,8 +928,8 @@ import { fitAffineQR, robustPoint, projectPoint, validateCalibration } from "./s
    Sistema completo en un solo index.html
    ========================================================= */
 
-const VERSION = "6.0.0";
-const STORAGE_KEY = "gesture_wand_profile_v60";
+const VERSION = "7.1.0";
+const STORAGE_KEY = "gesture_wand_profile_v71";
 
 /* ---------------------------------------------------------
    ELEMENTOS
@@ -1077,7 +1077,12 @@ function saveLocal(){
         index:0,
         samples:calibration.samples,
         matrix:calibration.matrix,
-        targets:calibration.targets
+        targets:calibration.targets,
+        metrics:calibration.metrics||null,
+        algorithmVersion:"7.1.0",
+        approved:!!calibration.metrics?.approved,
+        camera:{width:video.videoWidth||0,height:video.videoHeight||0},
+        viewport:{width:window.innerWidth,height:window.innerHeight,dpr:window.devicePixelRatio||1}
       },
       customGestures,
       sensorsConfigured:sensorsActive,
@@ -1121,8 +1126,10 @@ function loadLocal(){
       calibration.samples =
         data.calibration.samples || [];
 
-      calibration.matrix =
-        data.calibration.matrix || null;
+      const storedMatrix=data.calibration.matrix;
+      const validMatrix=storedMatrix && ["a","b","c","d","e","f"].every(k=>Number.isFinite(storedMatrix[k]));
+      calibration.matrix=(data.calibration.approved===true && validMatrix)?storedMatrix:null;
+      calibration.metrics=data.calibration.metrics||null;
 
       calibration.targets =
         data.calibration.targets || [];
@@ -2660,11 +2667,11 @@ function init(){
   updateUI();
 
   setStatus(
-    "Gesture Wand V5.2 preparado"
+    "Gesture Wand V7.1 preparado"
   );
 
   console.log(
-    "Gesture Wand V5.2 iniciado"
+    "Gesture Wand V7.1 iniciado"
   );
 }
 
