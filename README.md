@@ -44,3 +44,10 @@ The generated Android project must be reviewed and committed before native build
 ## Release status
 
 This repository does not yet contain a validated V6 Android app or a signed Play Store AAB. A successful web build alone is not a release candidate.
+
+
+## Gesture Wand V7.1 · laboratorio de prueba
+
+La rama `feature/v7.1-precision-calibration` incorpora un laboratorio dentro de la app para probar selección con la varita, botones y menús, volumen visual simulado y marcador de llamada ficticia. No controla el volumen del sistema ni realiza llamadas reales.
+
+El APK Android de depuración se publica como artefacto de GitHub Actions cuando el flujo Android termina correctamente. Mantén instalada la versión V6 hasta validar V7.1 en el dispositivo.
