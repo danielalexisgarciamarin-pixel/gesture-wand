@@ -348,7 +348,7 @@ select{
   bottom:12px;
   z-index:18;
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(5,1fr);
   gap:7px;
   pointer-events:none;
 }
@@ -800,6 +800,7 @@ select{
       <span>Sensores</span>
       <strong id="hudSensors">OFF</strong>
     </div>
+    <div class="hudItem"><span>Distancia estimada</span><strong id="hudDistance">Sin calibrar</strong></div>
   </div>
 
   <div id="toast"></div>
@@ -994,6 +995,8 @@ let currentRawPoint = null;
 let currentScreenPoint = null;
 let currentConfidence = 0;
 let currentApparentSpan = null;
+let currentWandAxisAngle = null;
+let currentDistanceEstimate = null;
 let distanceReferenceSamples = [];
 let distanceCaptureBusy = false;
 let distanceProfile = null;
@@ -1202,6 +1205,24 @@ function factoryReset(){
   toast("Gesture Wand V5.2 restablecido");
 }
 
+function angleDifference(a,b){return Math.abs(((a-b+540)%360)-180);}
+function updateDistanceEstimate(){
+  const hud=$("hudDistance");
+  if(!distanceProfile?.approved || distanceProfile.anchors?.length!==5 || !Number.isFinite(currentApparentSpan) || !Number.isFinite(currentWandAxisAngle)){
+    currentDistanceEstimate=null;
+    hud.textContent=distanceProfile?.approved?"Perfil incompleto":"Sin calibrar";
+    return;
+  }
+  const angles=distanceReferenceSamples.filter(x=>Number.isFinite(x.axisAngleDeg)).map(x=>x.axisAngleDeg);
+  if(angles.length<8){currentDistanceEstimate=null;hud.textContent="Recalibrar ángulo";return;}
+  const referenceAngle=angles.reduce((a,b)=>a+b,0)/angles.length;
+  if(angleDifference(currentWandAxisAngle,referenceAngle)>8){
+    currentDistanceEstimate=null;hud.textContent="Ángulo distinto";return;
+  }
+  const estimate=estimateDistanceCm(distanceProfile,currentApparentSpan,{confidence:currentConfidence,minConfidence:.60});
+  currentDistanceEstimate=estimate.valid?estimate:null;
+  hud.textContent=estimate.valid?estimate.distanceCm.toFixed(1)+" cm":"Fuera de rango";
+}
 function updateDistanceStatus(){
   const required=[0,5,10,20,50];
   const levels=[...new Set(distanceReferenceSamples.map(x=>x.distanceCm))].filter(x=>required.includes(x));
@@ -1225,12 +1246,14 @@ function captureDistanceReference(){
     if(!cameraActive||!Number.isFinite(currentApparentSpan)||currentConfidence<.60){
       finish("Seguimiento insuficiente. Repite.");return;
     }
-    samples.push({distanceCm,apparentSpan:currentApparentSpan,confidence:currentConfidence,at:performance.now()});
+    samples.push({distanceCm,apparentSpan:currentApparentSpan,confidence:currentConfidence,axisAngleDeg:currentWandAxisAngle,at:performance.now()});
     if(performance.now()-started<700){requestAnimationFrame(collect);return;}
     if(samples.length<8){finish("Muestras insuficientes.");return;}
     const spans=samples.map(x=>x.apparentSpan),mean=spans.reduce((a,b)=>a+b,0)/spans.length;
     const variation=(Math.max(...spans)-Math.min(...spans))/mean;
-    if(variation>.035){finish("La varita se movió o cambió de inclinación. Repite.");return;}
+    const angles=samples.map(x=>x.axisAngleDeg).filter(Number.isFinite);
+    const maxAngleDrift=angles.length?Math.max(...angles.map(a=>angleDifference(a,angles[0]))):Infinity;
+    if(variation>.035||maxAngleDrift>3){finish("La varita se movió o cambió de inclinación. Repite.");return;}
     distanceReferenceSamples=distanceReferenceSamples.filter(x=>x.distanceCm!==distanceCm).concat(samples);
     const candidate=buildDistanceProfile(distanceReferenceSamples,{
       minSamplesPerDistance:8,minConfidence:.60,requiredDistances:[0,5,10,20,50]
@@ -1612,6 +1635,9 @@ function processingLoop(){
 
         tipA = tips.A;
         tipB = tips.B;
+        currentApparentSpan = apparentWandSpan(tipA,tipB,video.videoWidth,video.videoHeight);
+        currentWandAxisAngle = Math.atan2((tipB.y-tipA.y)*video.videoHeight,(tipB.x-tipA.x)*video.videoWidth)*180/Math.PI;
+        updateDistanceEstimate();
 
         let activeTip =
           selectedTip==="A"
@@ -1690,6 +1716,10 @@ function processingLoop(){
     if(trackingDetected){
       tipA = null;
       tipB = null;
+      currentApparentSpan = null;
+      currentWandAxisAngle = null;
+      currentDistanceEstimate = null;
+      $("hudDistance").textContent = "Sin seguimiento";
       currentRawPoint = null;
       smoothedTip = null;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
