@@ -33,6 +33,14 @@ export function buildDistanceProfile(samples, options = {}) {
   if (anchors.length < 2) {
     return { approved:false, reason:"need-two-distance-levels-with-enough-samples", anchors };
   }
+  const requiredDistances = options.requiredDistances;
+  if (Array.isArray(requiredDistances) && requiredDistances.length) {
+    const present = new Set(anchors.map(anchor => anchor.distanceCm));
+    const missing = requiredDistances.filter(distance => !present.has(distance));
+    if (missing.length) {
+      return { approved:false, reason:"required-distance-levels-missing", missing, anchors };
+    }
+  }
 
   // For the same wand and camera pose, apparent span must decrease as distance grows.
   for (let i = 1; i < anchors.length; i++) {
